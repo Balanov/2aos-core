@@ -113,3 +113,9 @@ node bin/2aos.mjs pack examples/declarative-agent process-summary.zip
 **PolyForm Noncommercial 1.0.0** — бесплатно для разрешённого некоммерческого использования, исследований и экспериментов. Внутреннее тестирование компанией до 30 дней без production — бесплатно. Коммерческое production/OEM/SaaS/white-label использование — по согласованию с автором.
 
 См. [LICENSE](LICENSE) и [COMMERCIAL.md](COMMERCIAL.md). Это source-available лицензия, а не заявление об OSI-approved open source.
+
+## Related
+
+- [pact](https://github.com/Balanov/pact) — a tiny contract for agent-initiated payments: quote, consent, commit, receipt, chained by digests.
+- [attest](https://github.com/Balanov/attest) — offline verifier for PACT trails: one static Go binary, standard library only.
+
