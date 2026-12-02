@@ -128,7 +128,9 @@ function normalizeField(field, raw) {
     case 'select': return toText(value, raw, false);
     case 'text':
     case 'textarea':
-    default: return toText(value, raw, true);
+    /* Текст клиента подставляется в пустое поле только если поле это допускает:
+       у агента приёма заявок заполнять «контакт» текстом заявки нельзя. */
+    default: return toText(value, raw, field.fallback !== false);
   }
 }
 

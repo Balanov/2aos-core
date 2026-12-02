@@ -10,7 +10,7 @@ import { Billing } from './billing.mjs';
 import { Director } from './director.mjs';
 import { brandModel } from './branding.mjs';
 import { designSolution, inferNiche, buildCustomAgent } from './autopilot.mjs';
-import { runDeclarative } from './agents/index.mjs';
+import { runAgent, runDeclarative } from './agents/index.mjs';
 import { startBridge } from './bridge.mjs';
 import { PrivacyGateway } from './privacy.mjs';
 import { ConnectorDispatcher } from './connectors.mjs';
@@ -187,6 +187,40 @@ export function createRuntime(config) {
         const name = requiredString(body.name, 'name', 300), contact = requiredString(body.contact, 'contact', 500);
         store.run('INSERT INTO leads(id,tenant_id,kind,name,contact,email,company,payload_json,referral_code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', leadId, 'tenant_default', optionalString(body.form_type, 'form_type', 100) || 'website', name, contact, optionalString(body.email, 'email', 320), optionalString(body.company, 'company', 500), canonicalJson(body), optionalString(body.referral_code, 'referral_code', 100) || null, nowIso());
         return send(res, 201, { success: true, id: leadId, message: 'Заявка сохранена. Региональный центр свяжется с вами.' });
+      }
+      /* Заявка с сайта: агент уточняет детали и передаёт менеджеру в Telegram.
+         Форма на сайте шлёт сюда каждое сообщение диалога и держит sessionId. */
+      if (path === '/v1/site-requests' && method === 'POST') {
+        rateLimit(rateLimits, req.socket.remoteAddress || 'local');
+        const body = await bodyJson(req, config.bodyLimit);
+        const sessionId = optionalString(body.sessionId, 'sessionId', 120) || ('site_' + id('s'));
+        const execution = await runAgent({
+          slug: 'site-requests',
+          input: {
+            sessionId,
+            message: optionalString(body.message, 'message', 5000),
+            name: optionalString(body.name, 'name', 300),
+            contact: optionalString(body.contact, 'contact', 500),
+            email: optionalString(body.email, 'email', 320),
+            company: optionalString(body.company, 'company', 500),
+            need: optionalString(body.need, 'need', 500),
+            quantity: Number(body.quantity) || 0,
+            page: optionalString(body.page, 'page', 500),
+            catalog: Array.isArray(body.catalog) ? body.catalog : [],
+          },
+          context: { tenantId: 'tenant_default', actor: 'site-form', model, knowledge, store, dispatcher, jobId: null, director, orchestrator },
+          store,
+        });
+        const output = execution.output || {};
+        return send(res, 200, {
+          ok: true,
+          status: output.status,
+          sessionId,
+          requestId: output.requestId || null,
+          question: output.question || null,
+          reply: output.reply || '',
+          missing: output.missing || [],
+        });
       }
       // Обмен клиента с CRM: ядро само подтверждает токен у CRM и заводит арендатора.
       if (path === '/v1/client/exchange' && method === 'POST') {
@@ -402,7 +436,13 @@ export function createRuntime(config) {
         role('operator');
         return send(res, 200, await quality.selfcheck({ tenantId, actor, agentSlug: match.params.slug }));
       }
-      if (path === '/v1/setup/state' && method === 'GET') {
+      if (path === '/v1/feed' && method === 'GET') {
+      const row = store.get('SELECT value FROM meta WHERE key=?', 'client_feed');
+      let feed = null;
+      try { feed = row ? JSON.parse(row.value) : null; } catch (e) { feed = null; }
+      return send(res, 200, { ok: true, feed: feed || { requests: [], task: null } });
+    }
+    if (path === '/v1/setup/state' && method === 'GET') {
         role('operator');
         const installations = store.all('SELECT * FROM installations WHERE tenant_id=? ORDER BY created_at DESC', tenantId);
         const health = await model.health({ refresh: true });
@@ -496,6 +536,18 @@ export function createRuntime(config) {
       if (path === '/v1/schedules' && method === 'POST') { role('operator'); return send(res, 201, orchestrator.schedule({ tenantId, agentSlug: body.agentSlug, type: body.type, payload: body.payload || {}, intervalSeconds: body.intervalSeconds, actor })); }
       /* Управление YouTube-агентом: режим, отчёт, состояние, ручной опрос. */
       if (path === '/v1/schedules' && method === 'GET') { role('viewer'); return send(res, 200, { schedules: store.all('SELECT id,agent_slug,type,interval_seconds,enabled,last_run_at,next_run_at FROM schedules WHERE tenant_id=? ORDER BY created_at', tenantId) }); }
+      if (path === '/v1/site-requests/digest' && method === 'POST') {
+        role('operator');
+        const execution = await runAgent({
+          slug: 'site-requests',
+          input: { digestOnly: true },
+          context: { tenantId, actor, model, knowledge, store, dispatcher, jobId: null, director, orchestrator },
+          store,
+        });
+        const output = execution.output || {};
+        return send(res, 200, { ok: true, digest: output.digest || null, text: output.text || '', delivery: output.delivery || null });
+      }
+      if (path === '/v1/site-requests' && method === 'GET') { role('viewer'); return send(res, 200, { requests: store.all("SELECT id,session_id,status,name,contact,need,quantity,priority,created_at FROM site_requests WHERE tenant_id=? ORDER BY created_at DESC LIMIT 50", tenantId) }); }
       if (path === '/v1/youtube/status' && method === 'GET') { role('viewer'); return send(res, 200, youtubeStatus(tenantId)); }
       if (path === '/v1/youtube/mode' && method === 'GET') { role('viewer'); return send(res, 200, { mode: youtubeStatus(tenantId).mode, modeLabel: youtubeStatus(tenantId).modeLabel }); }
       if (path === '/v1/youtube/mode' && method === 'POST') {
@@ -669,7 +721,7 @@ export function createRuntime(config) {
   /* Мост в CRM: ядро забирает задания автопилота, когда клиентский ПК на связи. */
   runtime.bridge = startBridge({ runtime, config });
   /* Бот запускается только если его явно включили: иначе клиент без бота не должен получать опросы. */
-  if (config.youtube?.botEnabled) telegramBot.start();
+  if (config.youtube?.botEnabled || config.siteRequests?.botEnabled) telegramBot.start();
   return runtime;
 }
 

@@ -3,6 +3,7 @@ import * as commerce from './commerce.mjs';
 import * as analytics from './analytics.mjs';
 import * as vision from './vision.mjs';
 import { youtubeComments } from './youtube.mjs';
+import { siteRequests } from './siterequests.mjs';
 import { canonicalJson, require } from '../util.mjs';
 import { validateSchema } from '../schema.mjs';
 import { result } from './helpers.mjs';
@@ -36,7 +37,8 @@ export const BUILTINS = {
   'legal': documents.legal,
   'email-marketing': commerce.emailMarketing,
   'presentation': commerce.presentation,
-  'youtube-comments': youtubeComments
+  'youtube-comments': youtubeComments,
+  'site-requests': siteRequests
 };
 
 function lookup(root, path) {

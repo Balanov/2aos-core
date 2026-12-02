@@ -946,5 +946,105 @@
         }
       ]
     }
+  ],
+  "site-requests": [
+    {
+      "name": "заявка без контакта — агент задаёт один уточняющий вопрос",
+      "input": {
+        "sessionId": "selftest-site-1",
+        "message": "Хочу оптом мёд, 20 банок",
+        "need": "мёд"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "clarifying"
+        },
+        {
+          "path": "missing",
+          "operator": "contains",
+          "value": "contact"
+        },
+        {
+          "path": "question",
+          "operator": "not_empty"
+        }
+      ]
+    },
+    {
+      "name": "полная заявка уходит менеджеру",
+      "input": {
+        "sessionId": "selftest-site-2",
+        "message": "Здравствуйте, хочу заказать 20 банок мёда",
+        "name": "Иван Петров",
+        "contact": "+7 900 123-45-67",
+        "catalog": [
+          {
+            "id": "honey",
+            "name": "мёд",
+            "unit": "банка"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "handed_off"
+        },
+        {
+          "path": "handedOff",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "path": "request.contact",
+          "operator": "equals",
+          "value": "+7 900 123-45-67"
+        },
+        {
+          "path": "request.need",
+          "operator": "equals",
+          "value": "мёд"
+        }
+      ]
+    },
+    {
+      "name": "спам с формы менеджеру не передаётся",
+      "input": {
+        "sessionId": "selftest-site-3",
+        "message": "Заработок быстро: кликни http://spam.example http://a.example http://b.example"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "rejected"
+        }
+      ]
+    },
+    {
+      "name": "срочная оптовая заявка помечается приоритетом",
+      "input": {
+        "sessionId": "selftest-site-4",
+        "message": "Срочно нужно 100 банок мёда оптом",
+        "name": "Анна",
+        "contact": "+7 900 222-33-44",
+        "need": "мёд"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "handed_off"
+        },
+        {
+          "path": "request.priority",
+          "operator": "equals",
+          "value": "high"
+        }
+      ]
+    }
   ]
 }

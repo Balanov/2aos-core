@@ -14,6 +14,7 @@ release/
 .2aos-ocr-*/
 .2aos-testbed/
 leads.md
+requests.md
 knowledge/
 youtube-config.json
 references/

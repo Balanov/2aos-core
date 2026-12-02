@@ -77,6 +77,17 @@ export function createConfig(overrides = {}) {
       botEnabled: overrides.youtube?.botEnabled ?? bool(process.env.A2OS_TELEGRAM_BOT_ENABLED, false),
       botPollSeconds: Number(overrides.youtube?.botPollSeconds ?? process.env.A2OS_TELEGRAM_BOT_POLL_SECONDS ?? 5),
       botAllowedIds: list(overrides.youtube?.botAllowedIds || process.env.A2OS_TELEGRAM_ALLOWED_IDS),
+    },
+    /* Агент приёма заявок с сайта: файл заявок лежит в корне установки,
+       чтобы Заказчик видел заявки обычным файлом, без 2AOS. */
+    siteRequests: {
+      enabled: overrides.siteRequests?.enabled ?? bool(process.env.A2OS_SITE_REQUESTS_ENABLED, true),
+      requestsFile: overrides.siteRequests?.requestsFile || process.env.A2OS_SITE_REQUESTS_FILE || resolve(process.cwd(), 'requests.md'),
+      maxClarificationRounds: Number(overrides.siteRequests?.maxClarificationRounds ?? process.env.A2OS_SITE_REQUESTS_MAX_ROUNDS ?? 3),
+      dailyLimit: Number(overrides.siteRequests?.dailyLimit ?? process.env.A2OS_SITE_REQUESTS_DAILY_LIMIT ?? 60),
+      managerChatId: overrides.siteRequests?.managerChatId || process.env.A2OS_SITE_REQUESTS_MANAGER_CHAT_ID || '',
+      integrationName: overrides.siteRequests?.integrationName || process.env.A2OS_SITE_REQUESTS_INTEGRATION_NAME || 'telegram',
+      botEnabled: overrides.siteRequests?.botEnabled ?? bool(process.env.A2OS_SITE_REQUESTS_BOT_ENABLED, false),
     }
   };
 }

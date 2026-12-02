@@ -655,6 +655,88 @@
           "hint": "Сколько комментариев разбирать за один проход"
         }
       ]
+    },
+    "site-requests": {
+      "label": "Приём заявок с сайта",
+      "fields": [
+        {
+          "name": "sessionId",
+          "type": "text",
+          "required": true,
+          "hint": "Идентификатор диалога с сайта",
+          "fallback": false
+        },
+        {
+          "name": "message",
+          "type": "textarea",
+          "hint": "Текст заявки или ответ клиента на уточняющий вопрос"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "hint": "Имя клиента",
+          "fallback": false
+        },
+        {
+          "name": "contact",
+          "type": "text",
+          "hint": "Телефон, Telegram или email клиента",
+          "fallback": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "hint": "Email клиента",
+          "fallback": false
+        },
+        {
+          "name": "company",
+          "type": "text",
+          "hint": "Компания клиента",
+          "fallback": false
+        },
+        {
+          "name": "need",
+          "type": "text",
+          "hint": "Что нужно: товар или услуга",
+          "fallback": false
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "hint": "Количество"
+        },
+        {
+          "name": "page",
+          "type": "text",
+          "hint": "Страница сайта, с которой пришла заявка",
+          "fallback": false
+        },
+        {
+          "name": "catalog",
+          "type": "array",
+          "hint": "Каталог позиций: [{id, name, unit}]"
+        },
+        {
+          "name": "history",
+          "type": "array",
+          "hint": "История диалога: [{role, text, at}]"
+        },
+        {
+          "name": "deliver",
+          "type": "select",
+          "options": [
+            "auto",
+            "never"
+          ],
+          "hint": "Доставка менеджеру: auto — по умолчанию, never — без уведомлений"
+        },
+        {
+          "name": "digestOnly",
+          "type": "boolean",
+          "hint": "Только сводка заявок за день"
+        }
+      ]
     }
   }
 }

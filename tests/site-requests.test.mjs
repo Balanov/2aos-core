@@ -1,0 +1,227 @@
+/* Тесты агента приёма заявок с сайта.
+
+   Сценарий клиента: форма на сайте -> уточняющий вопрос -> заявка у менеджера в Telegram.
+   Боевых доступов у студии нет, поэтому Telegram проверяется через коннектор memory. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+import { createConfig } from '../src/config.mjs';
+import { createRuntime } from '../src/app.mjs';
+import { runAgent } from '../src/agents/index.mjs';
+import { collectSlots, clarificationQuestion, extractContact, extractQuantity, detectSpam, missingSlots } from '../src/siterequests/slots.mjs';
+import { readRequests } from '../src/siterequests/handoff.mjs';
+import { startApi } from './helpers.mjs';
+
+/* ---------- окружение ---------- */
+
+function siteFixture(t) {
+  const root = resolve('.tmp', randomUUID());
+  mkdirSync(root, { recursive: true });
+  const requestsFile = resolve(root, 'requests.md');
+  const config = createConfig({
+    dataDir: resolve(root, 'data'),
+    masterKey: Buffer.alloc(32, 6).toString('base64'),
+    adminKey: 'test-key',
+    logLevel: 'silent',
+    siteRequests: { requestsFile, maxClarificationRounds: 3, dailyLimit: 60 },
+  });
+  const runtime = createRuntime(config);
+  t.after(async () => {
+    await runtime.orchestrator.shutdown();
+    if (runtime.server.listening) await new Promise((done) => runtime.server.close(done));
+    runtime.store.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  /* Telegram менеджера: коннектор memory — отправка проходит, сеть не нужна. */
+  runtime.dispatcher.upsertIntegration({ tenantId: 'tenant_default', kind: 'memory', name: 'telegram', config: {}, actor: 'user_admin' });
+  return { runtime, requestsFile };
+}
+
+function context(runtime, requestsFile) {
+  return {
+    tenantId: 'tenant_default', actor: 'test', model: runtime.model, knowledge: runtime.knowledge,
+    store: runtime.store, jobId: null, director: runtime.director,
+    orchestrator: runtime.orchestrator, dispatcher: runtime.dispatcher, requestsFile,
+  };
+}
+
+const CATALOG = [{ id: 'honey-lip', name: 'мёд липовый', unit: 'банка' }, { id: 'honey-lug', name: 'мёд луговой', unit: 'банка' }, { id: 'honey', name: 'мёд', unit: 'банка' }];
+
+/* ---------- слоты ---------- */
+
+test('контакт и объём вытаскиваются из текста, а не выдумываются', () => {
+  assert.deepEqual(extractContact('Пишите +7 (900) 123-45-67'), { value: '+7 900 123-45-67', kind: 'phone' });
+  assert.equal(extractContact('пишите на pochta@example.ru').kind, 'email');
+  assert.equal(extractContact('мой телеграм @ivan_honey').value, '@ivan_honey');
+  assert.equal(extractContact('хочу мёд').value, null);
+  assert.equal(extractQuantity('нужно 20 банок').value, 20);
+  assert.equal(extractQuantity('хочу оптом').source, 'оптом');
+});
+
+test('позиция опознаётся по каталогу, а не по догадке', () => {
+  const { slots, sources } = collectSlots({ text: 'Нужно 20 банок мёда липового', catalog: CATALOG });
+  assert.equal(slots.need, 'мёд липовый');
+  assert.equal(sources.need, 'catalog');
+  assert.equal(slots.quantity, 20);
+});
+
+test('вопрос задаётся один за раз, по самому важному слоту', () => {
+  const question = clarificationQuestion({ need: 'мёд' });
+  assert.equal(question.slot, 'contact');
+  assert.ok(question.question.includes('телефон'));
+  assert.deepEqual(missingSlots({ contact: '+7 900 123-45-67', need: 'мёд', name: 'Иван' }), []);
+});
+
+test('спам с формы распознаётся до передачи менеджеру', () => {
+  assert.equal(detectSpam('Заработок быстро: кликни http://a.example http://b.example http://c.example').spam, true);
+  assert.equal(detectSpam('Хочу заказать 20 банок мёда').spam, false);
+});
+
+/* ---------- диалог ---------- */
+
+test('агент уточняет детали, а клиент отвечает по одному вопросу', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  const first = await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's1', message: 'Здравствуйте, хочу мёд оптом', catalog: CATALOG },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  });
+  assert.equal(first.output.status, 'clarifying');
+  assert.equal(first.output.missing.includes('contact'), true);
+  assert.equal(first.output.question.includes('телефон'), true);
+  assert.equal(first.output.handled === undefined, true);
+
+  /* Клиент ответил — агент собрал заявку и передал менеджеру. */
+  const second = await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's1', message: 'Иван, +7 900 123-45-67', name: 'Иван' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  });
+  assert.equal(second.output.status, 'handed_off');
+  assert.equal(second.output.request.contact, '+7 900 123-45-67');
+  assert.equal(second.output.request.name, 'Иван');
+  assert.equal(second.output.request.need, 'мёд');
+  assert.deepEqual(second.output.missing, []);
+});
+
+test('заявка уходит менеджеру в Telegram вместе с деталями', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's2', message: 'Нужно 20 банок мёда липового', name: 'Иван Петров', contact: '+7 900 123-45-67', quantity: 20, catalog: CATALOG },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  });
+  const note = runtime.store.get("SELECT payload_json FROM outbox WHERE operation='message.send' ORDER BY created_at DESC LIMIT 1");
+  assert.ok(note, 'менеджеру не отправили заявку');
+  const payload = JSON.parse(note.payload_json);
+  assert.ok(payload.text.includes('Новая заявка с сайта'));
+  assert.ok(payload.text.includes('Иван Петров'));
+  assert.ok(payload.text.includes('+7 900 123-45-67'));
+  assert.ok(payload.text.includes('мёд липовый'));
+  assert.ok(payload.replyMarkup.inline_keyboard[0][0].callback_data.startsWith('sr:take:'));
+});
+
+test('заявка сохраняется в обычный файл для клиента', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's3', message: 'Нужно 20 банок мёда липового', name: 'Иван Петров', contact: '+7 900 123-45-67', quantity: 20, catalog: CATALOG },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  });
+  const rows = readRequests(requestsFile);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0][1], 'Иван Петров');
+  assert.ok(readFileSync(requestsFile, 'utf8').includes('мёд липовый'));
+});
+
+test('без Telegram заявка всё равно сохранена — клиент не теряется', async (t) => {
+  const root = resolve('.tmp', randomUUID());
+  mkdirSync(root, { recursive: true });
+  const config = createConfig({ dataDir: resolve(root, 'data'), masterKey: Buffer.alloc(32, 8).toString('base64'), adminKey: 'k', logLevel: 'silent', siteRequests: { requestsFile: resolve(root, 'requests.md') } });
+  const runtime = createRuntime(config);
+  t.after(() => { runtime.store.close(); rmSync(root, { recursive: true, force: true }); });
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's4', message: 'Нужно 20 банок мёда', name: 'Иван', contact: '+7 900 123-45-67' },
+    context: context(runtime, resolve(root, 'requests.md')),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.status, 'handed_off');
+  assert.equal(output.delivery.delivered, false);
+  assert.equal(output.needs.includes('telegram'), true);
+  assert.equal(readRequests(resolve(root, 'requests.md')).length, 1);
+});
+
+test('спам не доходит до менеджера', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's5', message: 'Заработок быстро: кликни http://a.example http://b.example http://c.example' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.status, 'rejected');
+  assert.equal(runtime.store.get("SELECT COUNT(*) count FROM outbox WHERE operation='message.send'").count, 0);
+});
+
+test('сводка за день считает заявки и отдаёт текст менеджеру', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 's6', message: 'Нужно 20 банок мёда', name: 'Иван', contact: '+7 900 123-45-67' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  });
+  const digest = (await runAgent({
+    slug: 'site-requests',
+    input: { digestOnly: true },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(digest.status, 'digest');
+  assert.equal(digest.digest.total, 1);
+  assert.equal(digest.digest.handedOff, 1);
+  assert.ok(digest.text.includes('Заявки с сайта'));
+});
+
+/* ---------- HTTP ---------- */
+
+test('форма на сайте получает уточняющий вопрос и передаёт заявку', async (t) => {
+  const { runtime } = siteFixture(t);
+  const api = await startApi(t, runtime);
+  const first = await api('POST', '/v1/site-requests', { sessionId: 'web-1', message: 'Хочу мёд оптом', name: 'Иван', catalog: CATALOG }, null);
+  assert.equal(first.status, 200);
+  assert.equal(first.data.status, 'clarifying');
+  assert.ok(first.data.question.includes('телефон'));
+
+  const second = await api('POST', '/v1/site-requests', { sessionId: 'web-1', message: '+7 900 123-45-67', name: 'Иван' }, null);
+  assert.equal(second.status, 200);
+  assert.equal(second.data.status, 'handed_off');
+  assert.ok(second.data.requestId);
+});
+
+/* ---------- правила подбора ---------- */
+
+test('директор подбирает агента приёма заявок для процесса с сайта', async (t) => {
+  const { runtime } = siteFixture(t);
+  const analysis = runtime.director.analyze({
+    tenantId: 'tenant_default',
+    observations: [{
+      processCode: 'site-requests',
+      description: 'Заявки с сайта приходят на почту, детали уточняет менеджер',
+      evidence: { source: 'site-form', observedAt: '2026-12-02' },
+      monthlyCostMinor: 1800000,
+      manualMinutesPerMonth: 600,
+      errorRate: 0.05,
+    }],
+    actor: 'test',
+  });
+  assert.equal(analysis.recommendations[0].agentSlug, 'site-requests');
+  assert.equal(analysis.findings[0].pilot.metric, 'qualified_lead_rate');
+});

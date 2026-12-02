@@ -56,6 +56,18 @@ export function installedSlugs(installations) {
     .filter(Boolean));
 }
 
+/* Ответ агента — человеческим языком: берём то, что он реально сказал. */
+export function agentDialogText(output) {
+  if (output === null || output === undefined) return '';
+  if (typeof output === 'string') return output.trim().slice(0, 600);
+  const body = (output.output && typeof output.output === 'object') ? output.output : output;
+  for (const key of ['reply', 'answer', 'summary', 'text', 'result']) {
+    const value = body[key];
+    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 600);
+  }
+  return '';
+}
+
 export function startBridge({ runtime, config, intervalMs = 60000 }) {
   const manifest = clientManifest();
   if (!manifest || !manifest.token) return null;
@@ -168,6 +180,14 @@ export function startBridge({ runtime, config, intervalMs = 60000 }) {
     const failures = results.filter((item) => !item.ok)
       .map((item) => item.name + ': ' + (item.error || 'не отработал')).join('; ');
 
+    /* Что ответили агенты — отдельными репликами: клиент видит их в своей программе. */
+    const dialogs = results.map((item) => ({
+      slug: item.slug,
+      name: item.name,
+      ok: item.ok,
+      text: agentDialogText(item.output) || (item.ok ? 'Задание выполнено.' : (item.error || 'не выполнено')),
+    }));
+
     /* 4. Отчёт в CRM: результат, промт, вилки стоимости и что сказать клиенту. */
     await postJson(base + '/api/agent-report.php', {
       token: manifest.token, taskId: task.id, ok,
@@ -177,6 +197,7 @@ export function startBridge({ runtime, config, intervalMs = 60000 }) {
       prompt,
       agentName: agents.map((item) => item.name || item.slug).join(', '),
       agents: results.map((item) => ({ slug: item.slug, name: item.name, ok: item.ok })),
+      dialogs,
       forks: task.forks || [],
       verification: {
         done: ok,
@@ -187,27 +208,42 @@ export function startBridge({ runtime, config, intervalMs = 60000 }) {
     return ok;
   }
 
+  /* Лента клиента: его запросы и ответы агентов. Показываем в программе на ПК. */
+  async function syncFeed() {
+    try {
+      const res = await getJson(base + '/api/client-feed.php?token=' + encodeURIComponent(manifest.token));
+      if (res.status !== 200 || !res.data || !res.data.ok) return;
+      runtime.store.run('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)',
+        ['client_feed', JSON.stringify(res.data)]);
+    } catch {
+      /* Лента придёт позже — программа не должна зависнуть из-за сети. */
+    }
+  }
+
   const tick = async () => {
     if (busy) return;
     busy = true;
     try {
       const res = await postJson(base + '/api/agent-checkin.php', { token: manifest.token, platform: process.platform });
       const task = res.data && res.data.task;
-      if (!task) return;
-      try {
-        await handleTask(task);
-      } catch (error) {
-        const message = String((error && error.message) || error);
-        /* Ждём установки агентов — задание остаётся в очереди и уйдёт на следующем круге. */
-        if (message.indexOf('WAIT_FOR_AGENTS') === 0) return;
-        /* Ошибку тоже доносим в CRM: задание не должно висеть молча. */
-        await postJson(base + '/api/agent-report.php', {
-          token: manifest.token,
-          taskId: task.id,
-          ok: false,
-          error: message.slice(0, 300),
-        }).catch(() => null);
+      if (task) {
+        try {
+          await handleTask(task);
+        } catch (error) {
+          const message = String((error && error.message) || error);
+          /* Ждём установки агентов — задание остаётся в очереди и уйдёт на следующем круге. */
+          if (message.indexOf('WAIT_FOR_AGENTS') !== 0) {
+            /* Ошибку тоже доносим в CRM: задание не должно висеть молча. */
+            await postJson(base + '/api/agent-report.php', {
+              token: manifest.token,
+              taskId: task.id,
+              ok: false,
+              error: message.slice(0, 300),
+            }).catch(() => null);
+          }
+        }
       }
+      await syncFeed();
     } catch {
       /* Мост не должен мешать ядру работать: молча ждём следующей связи. */
     } finally {

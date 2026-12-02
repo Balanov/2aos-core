@@ -145,6 +145,10 @@ export class TelegramBot {
       });
       return;
     }
+    if (command === '/requests') {
+      await this.send(chatId, this.requests(tenantId));
+      return;
+    }
     if (command === '/report') {
       await this.send(chatId, this.report(tenantId));
       return;
@@ -188,6 +192,16 @@ export class TelegramBot {
         await this.answer(query, 'Режим: ' + MODE_LABELS[mode]);
         await this.send(query.message?.chat?.id, 'Режим переключён: ' + MODE_LABELS[mode]);
       }
+      return;
+    }
+
+    if (parts[1] === 'take') {
+      const requestId = parts[2];
+      const row = this.store.get('SELECT id,status FROM site_requests WHERE id=? AND tenant_id=?', requestId, tenantId);
+      if (!row) { await this.answer(query, 'Заявка не найдена'); return; }
+      this.store.run("UPDATE site_requests SET status='in_work',updated_at=? WHERE id=? AND tenant_id=?", nowIso(), requestId, tenantId);
+      await this.answer(query, 'Заявка взята в работу');
+      await this.send(query.message?.chat?.id, 'Заявка ' + requestId + ' взята в работу.');
       return;
     }
 
@@ -294,6 +308,18 @@ export class TelegramBot {
   report(tenantId) {
     const report = buildReport({ store: this.store, service: this.service, quotaLimit: this.config.youtube?.quotaLimit || 10000, tenantId });
     return reportText(report);
+  }
+
+  /** Заявки с сайта за сегодня: что пришло и что уже в работе. */
+  requests(tenantId) {
+    const day = new Date().toISOString().slice(0, 10);
+    const rows = this.store.all('SELECT * FROM site_requests WHERE tenant_id=? AND substr(created_at,1,10)=? ORDER BY created_at DESC', tenantId, day);
+    if (!rows.length) return 'Заявок с сайта за ' + day + ' пока нет.';
+    const lines = ['Заявки с сайта за ' + day + ': ' + rows.length];
+    for (const row of rows.slice(0, 15)) {
+      lines.push('— ' + (row.created_at || '').slice(11, 16) + ' ' + (row.name || 'без имени') + ' | ' + (row.contact || 'без контакта') + ' | ' + (row.need || 'не указан') + ' | ' + (row.status || 'новая'));
+    }
+    return lines.join('\n');
   }
 
   /** Краткое состояние. */

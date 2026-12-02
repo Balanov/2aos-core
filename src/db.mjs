@@ -49,6 +49,10 @@ CREATE TABLE IF NOT EXISTS youtube_leads (id TEXT PRIMARY KEY, tenant_id TEXT NO
 CREATE TABLE IF NOT EXISTS youtube_drafts (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, comment_id TEXT NOT NULL, video_id TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, sources_json TEXT NOT NULL DEFAULT '[]', type TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', approval_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(tenant_id, comment_id));
 CREATE INDEX IF NOT EXISTS youtube_comments_video_idx ON youtube_comments(tenant_id, video_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS youtube_comments_status_idx ON youtube_comments(tenant_id, status, created_at DESC);
+CREATE TABLE IF NOT EXISTS site_requests (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, session_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', name TEXT NOT NULL DEFAULT '', contact TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', need TEXT NOT NULL DEFAULT '', quantity REAL, priority TEXT NOT NULL DEFAULT 'normal', page TEXT NOT NULL DEFAULT '', payload_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(tenant_id, session_id));
+CREATE TABLE IF NOT EXISTS site_request_turns (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, session_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS site_requests_created_idx ON site_requests(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS site_request_turns_session_idx ON site_request_turns(tenant_id, session_id, created_at);
 INSERT OR IGNORE INTO meta(key,value) VALUES ('schema_version','1'),('epoch','1');
 `;
 

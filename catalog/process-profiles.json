@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "2aos.process-profiles/v1",
+  "note": "Общие правила подбора агентов: их читают и ядро (директор), и CRM (студия назначает агентов клиенту).",
+  "processProfiles": {
+    "invoice-manual": {
+      "agents": [
+        "invoice-ocr",
+        "accounting"
+      ],
+      "metric": "document_error_rate"
+    },
+    "contract-review": {
+      "agents": [
+        "legal"
+      ],
+      "metric": "reviewed_risk_count"
+    },
+    "accounting-manual": {
+      "agents": [
+        "accounting",
+        "rpa"
+      ],
+      "metric": "reconciliation_error_rate"
+    },
+    "warehouse-stock": {
+      "agents": [
+        "warehouse",
+        "forecasting"
+      ],
+      "metric": "stockout_rate"
+    },
+    "recruiting-resume": {
+      "agents": [
+        "recruiting"
+      ],
+      "metric": "screening_time"
+    },
+    "customer-reviews": {
+      "agents": [
+        "reputation",
+        "moderation"
+      ],
+      "metric": "negative_response_time"
+    },
+    "knowledge-regulation": {
+      "agents": [
+        "knowledge-rag",
+        "compliance"
+      ],
+      "metric": "grounded_answer_rate"
+    },
+    "sales-crm": {
+      "agents": [
+        "chat-voice",
+        "application-scoring"
+      ],
+      "metric": "qualified_action_rate"
+    },
+    "client-requests": {
+      "agents": [
+        "chat-voice",
+        "application-scoring"
+      ],
+      "metric": "qualified_action_rate"
+    },
+    "security-logs": {
+      "agents": [
+        "security",
+        "financial-monitoring"
+      ],
+      "metric": "incident_rate"
+    },
+    "machine-sensors": {
+      "agents": [
+        "predictive-maintenance",
+        "vision-quality"
+      ],
+      "metric": "unplanned_downtime"
+    },
+    "content-presentation": {
+      "agents": [
+        "content-generation",
+        "presentation"
+      ],
+      "metric": "approved_content_rate"
+    },
+    "knowledge-communication": {
+      "agents": [
+        "knowledge-rag",
+        "compliance"
+      ],
+      "metric": "grounded_answer_rate"
+    },
+    "machine-vision": {
+      "agents": [
+        "vision-quality"
+      ],
+      "metric": "reviewed_defect_rate"
+    },
+    "route-logistics": {
+      "agents": [
+        "driver-logistics",
+        "warehouse"
+      ],
+      "metric": "cost_per_route"
+    },
+    "development-tasks": {
+      "agents": [
+        "knowledge-rag"
+      ],
+      "metric": "grounded_answer_rate"
+    },
+    "site-requests": {
+      "agents": [
+        "site-requests"
+      ],
+      "metric": "qualified_lead_rate"
+    },
+    "site-chat": {
+      "agents": [
+        "site-requests",
+        "chat-voice"
+      ],
+      "metric": "qualified_lead_rate"
+    }
+  },
+  "rules": [
+    {
+      "match": "сайт|site|форма заявки|форма на сайте|заявк\\w* с сайта|лид с сайта",
+      "agents": [
+        "site-requests"
+      ],
+      "metric": "qualified_lead_rate"
+    },
+    {
+      "match": "invoice|bill|document|account|счет|счёт|наклад|бухгал",
+      "agents": [
+        "invoice-ocr",
+        "accounting"
+      ],
+      "metric": "document_error_rate"
+    },
+    {
+      "match": "call|lead|dialog|phone|звон|лид|продаж|заяв",
+      "agents": [
+        "chat-voice",
+        "application-scoring"
+      ],
+      "metric": "qualified_action_rate"
+    },
+    {
+      "match": "route|logistic|delivery|маршрут|логист|достав",
+      "agents": [
+        "driver-logistics",
+        "warehouse"
+      ],
+      "metric": "cost_per_route"
+    },
+    {
+      "match": "stock|inventory|warehouse|склад|остат",
+      "agents": [
+        "warehouse",
+        "forecasting"
+      ],
+      "metric": "stockout_rate"
+    },
+    {
+      "match": "review|reputation|отзыв|репутац",
+      "agents": [
+        "reputation",
+        "moderation"
+      ],
+      "metric": "negative_response_time"
+    },
+    {
+      "match": "knowledge|regulation|search|знан|регламент|поиск",
+      "agents": [
+        "knowledge-rag",
+        "compliance"
+      ],
+      "metric": "grounded_answer_rate"
+    },
+    {
+      "match": "security|fraud|безопас|мошен",
+      "agents": [
+        "security",
+        "financial-monitoring"
+      ],
+      "metric": "incident_rate"
+    },
+    {
+      "match": "machine|sensor|maintenance|стан|датчик|ремонт|оборуд",
+      "agents": [
+        "predictive-maintenance",
+        "vision-quality"
+      ],
+      "metric": "unplanned_downtime"
+    },
+    {
+      "match": "hire|recruit|resume|кадр|найм|резюме",
+      "agents": [
+        "recruiting"
+      ],
+      "metric": "screening_time"
+    },
+    {
+      "match": "clinic|patient|клиник|пациент",
+      "agents": [
+        "clinic"
+      ],
+      "metric": "appointment_completion_rate"
+    },
+    {
+      "match": "contract|legal|договор|юрид",
+      "agents": [
+        "legal"
+      ],
+      "metric": "reviewed_risk_count"
+    },
+    {
+      "match": "content|marketing|email|контент|маркет|рассыл",
+      "agents": [
+        "content-generation",
+        "email-marketing"
+      ],
+      "metric": "consented_conversion_rate"
+    }
+  ]
+}

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { canonicalJson, id, nowIso, require, round } from './util.mjs';
 
-const PROCESS_PROFILES = {
+/* Правила подбора агентов — общий файл каталога: его читают и ядро, и CRM студии.
+   Так студия и директор назначают клиенту одних и тех же агентов. */
+let PROCESS_PROFILES = {
   'invoice-manual': { agents: ['invoice-ocr', 'accounting'], metric: 'document_error_rate' },
   'contract-review': { agents: ['legal'], metric: 'reviewed_risk_count' },
   'accounting-manual': { agents: ['accounting', 'rpa'], metric: 'reconciliation_error_rate' },
@@ -19,7 +22,7 @@ const PROCESS_PROFILES = {
   'development-tasks': { agents: ['knowledge-rag'], metric: 'grounded_answer_rate' }
 };
 
-const RULES = [
+let RULES = [
   { match: /invoice|bill|document|account|счет|наклад|бухгал/i, agents: ['invoice-ocr', 'accounting'], metric: 'document_error_rate' },
   { match: /call|lead|dialog|phone|звон|лид|продаж|заяв/i, agents: ['chat-voice', 'application-scoring'], metric: 'qualified_action_rate' },
   { match: /route|logistic|delivery|маршрут|логист|достав/i, agents: ['driver-logistics', 'warehouse'], metric: 'cost_per_route' },
@@ -33,6 +36,22 @@ const RULES = [
   { match: /contract|legal|договор|юрид/i, agents: ['legal'], metric: 'reviewed_risk_count' },
   { match: /content|marketing|email|контент|маркет|рассыл/i, agents: ['content-generation', 'email-marketing'], metric: 'consented_conversion_rate' }
 ];
+
+try {
+  const raw = readFileSync(new URL('../catalog/process-profiles.json', import.meta.url), 'utf8');
+  const parsed = JSON.parse(raw);
+  if (parsed && parsed.processProfiles && typeof parsed.processProfiles === 'object') {
+    PROCESS_PROFILES = parsed.processProfiles;
+  }
+  if (parsed && Array.isArray(parsed.rules) && parsed.rules.length) {
+    /* Правила из общего файла приходят строками — собираем из них регулярные выражения,
+       чтобы ядро и студия считали одинаково. */
+    RULES = parsed.rules.map((rule) => ({
+      ...rule,
+      match: rule.match instanceof RegExp ? rule.match : new RegExp(String(rule.match || ''), 'i'),
+    }));
+  }
+} catch { /* каталога правил нет — работаем на встроенных */ }
 
 export class Director {
   constructor(store, catalog, billing) { this.store = store; this.catalog = catalog; this.billing = billing; }

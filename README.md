@@ -31,7 +31,8 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 ## Что реализовано
 
 - **YouTube-агент:** коннектор YouTube Data API v3 встроен в коннектор-диспетчер ядра: 6 типов комментариев, режимы «Наблюдение / Черновик / Автоответ / Пауза», лиды в `leads.md`, база знаний с цитатами, публикация ответов только через approval → outbox → dispatch. Подробности: [docs/YOUTUBE-AGENT.md](docs/YOUTUBE-AGENT.md).
-- **26 встроенных типов агентов:** все 24 типа из публичного каталога BAIagent, Email-маркетолог и презентации. Реальные возможности и границы: [docs/AGENT_CATALOG.md](docs/AGENT_CATALOG.md).
+- **Агент приёма заявок с сайта:** заявка с формы → уточнение деталей по одному вопросу → готовая карточка менеджеру в Telegram; список заявок в `requests.md`, сводка за день, отсечение спама. Подробности: [docs/SITE-REQUESTS-AGENT.md](docs/SITE-REQUESTS-AGENT.md).
+- **29 встроенных типов агентов:** все 24 типа из публичного каталога BAIagent, Email-маркетолог, презентации, ИИ-директор, YouTube-агент и приём заявок с сайта. Реальные возможности и границы: [docs/AGENT_CATALOG.md](docs/AGENT_CATALOG.md).
 - **ИИ-директор:** доказательные наблюдения, текущая стоимость процесса, рекомендации, метрика пилота и stop condition. Не выдумывает проблему без входных данных.
 - **Совместная работа:** durable jobs, зависимости DAG, bounded concurrency, retry, lease, dead-letter, epoch stop, shared business objects, versioned artifacts и групповые сообщения.
 - **Контроль действий:** автономный или approval-режим, SHA-256 дайджест точного действия, idempotent outbox, отложенная отправка и provider receipts.
@@ -80,7 +81,7 @@ npm run smoke:host
 npm run test:coverage
 ```
 
-На момент публикации 0.2: **189/189 тестов**, включая host watcher, системные approvals, developer flow, реальные HTTP-циклы, SMTP, ZIP traversal, Ed25519, retry, epoch stop, tenant isolation, приватный k-порог и полный конвейер YouTube-агента (классификация, режимы, черновик, публикация, лиды, Telegram). Измеренное покрытие: **86,6 % строк**, 70,9 % веток, 85,6 % функций. Подробности: [docs/VALIDATION.md](docs/VALIDATION.md).
+На момент публикации 0.2: **201/201 тестов**, включая host watcher, системные approvals, developer flow, реальные HTTP-циклы, SMTP, ZIP traversal, Ed25519, retry, epoch stop, tenant isolation, приватный k-порог, полный конвейер YouTube-агента (классификация, режимы, черновик, публикация, лиды, Telegram) и приём заявок с сайта (уточнение деталей, передача менеджеру, файл заявок, сводка за день). Измеренное покрытие: **86,6 % строк**, 70,9 % веток, 85,6 % функций. Подробности: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Подключение локальной модели
 

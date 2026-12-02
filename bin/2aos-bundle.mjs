@@ -34,7 +34,7 @@ function readJson(relativePath) {
 }
 
 /* .env студии клиенту не отдаём: в нём могут быть ключи и локальные настройки. */
-function collect(directory, skip = new Set(['.git', 'node_modules', '.2aos', 'tests', '.tmp', '.tools', '.kimi', '.cache', 'references', 'website-source', 'tools', '.env', '2aos-client.json', 'youtube-config.json', 'leads.md', 'logs', '.2aos-testbed'])) {
+function collect(directory, skip = new Set(['.git', 'node_modules', '.2aos', 'tests', '.tmp', '.tools', '.kimi', '.cache', 'references', 'website-source', 'tools', '.env', '2aos-client.json', 'youtube-config.json', 'leads.md', 'requests.md', 'logs', '.2aos-testbed'])) {
   const entries = {};
   for (const name of readdirSync(directory)) {
     if (skip.has(name)) continue;

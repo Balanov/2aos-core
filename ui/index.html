@@ -107,6 +107,12 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
 .nav__dot{width:9px;height:9px;border-radius:50%;background#cdd8e8;background:#cdd8e8;border:0;padding:0;cursor:pointer;transition:.25s}
 .nav__dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--blue-2))}
 @media (max-width:900px){.two{grid-template-columns:1fr}.chat{grid-template-columns:1fr}.chat__list{display:none}.robot{width:170px;height:170px}}
+  .feed__item{border-bottom:1px solid var(--line);padding:12px 0}
+  .feed__item:last-child{border-bottom:0}
+  .feed__text{font-size:13.5px;line-height:1.5}
+  .feed__who{font-weight:640;font-size:13.5px;margin-bottom:2px}
+  .feed__meta{font-size:12px;color:var(--muted);margin-top:4px}
+  .feed__empty{font-size:13.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -189,7 +195,8 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
         </div>
         <ul class="tasks" id="readyList" style="margin-top:20px"></ul>
         <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn--primary" data-go="4">Открыть чат с агентами →</button>
+          <button class="btn btn--primary" data-go="5">Открыть чат с агентами →</button>
+          <button class="btn" data-go="4">Ваши запросы и ответы агентов</button>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
@@ -202,8 +209,18 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
       </div>
     </div></div></section>
 
-    <!-- 5. Чат -->
-    <section class="slide" id="s5" style="padding:clamp(12px,2vw,24px)"><div class="wrap" style="min-height:0;height:100%"><div class="chat">
+    <!-- 5. Запросы и ответы агентов -->
+    <section class="slide" id="s5"><div class="wrap"><div class="two">
+      <div>
+        <h2>Ваши запросы<br />и ответы агентов</h2>
+        <p class="lead">Здесь появляется работа студии по вашим обращениям и то, что ответили ваши агенты на этом компьютере.</p>
+        <div id="feedList" style="margin-top:18px"></div>
+      </div>
+      <div class="card" id="feedTask"><div class="ms">Пока ничего не пришло. Как только студия возьмёт запрос в работу, здесь появится ответ агентов.</div></div>
+    </div></div></section>
+
+    <!-- 6. Чат -->
+    <section class="slide" id="s6" style="padding:clamp(12px,2vw,24px)"><div class="wrap" style="min-height:0;height:100%"><div class="chat">
       <div class="chat__list" id="chatList"></div>
       <div class="chat__main">
         <div class="chat__head"><span class="ava" style="width:32px;height:32px;font-size:11px">AI</span><span id="chatTitle">ИИ-директор</span><span class="badge badge--paid">Локально</span></div>
@@ -221,7 +238,7 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
 </div>
 <script>
 (function () {
-  var SLIDES = ['s1', 's2', 's3', 's4', 's5'];
+  var SLIDES = ['s1', 's2', 's3', 's4', 's5', 's6'];
   var index = 0, manifest = null, agents = [], current = null, timer = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -240,7 +257,8 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
     index = Math.max(0, Math.min(SLIDES.length - 1, i));
     SLIDES.forEach(function (id, n) { $(id).classList.toggle('is-active', n === index); });
     dots.forEach(function (d, n) { d.classList.toggle('on', n === index); });
-    if (index === 4) setTimeout(function () { $('chatInput').focus(); }, 150);
+    if (index === 4) loadFeed();
+    if (index === 5) setTimeout(function () { $('chatInput').focus(); }, 150);
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
     b.addEventListener('click', function () { go(Number(b.getAttribute('data-go'))); });
@@ -333,6 +351,7 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
         if (manifest.startUrl) crmBtn.onclick = function () { window.open(manifest.startUrl, '_blank'); };
       }
       renderAgents();
+      loadFeed();
       return api('/v1/client/exchange', 'POST', {
         token: manifest.token, apiKey: manifest.apiKey, entitlementUrl: manifest.entitlementUrl
       }).then(function (data2) {
@@ -603,6 +622,71 @@ h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;le
       lines.push('Следующий шаг: установка выбранного агента.');
     }
     return lines.join('\n');
+  }
+
+  /* ---------------- лента клиента: запросы и ответы агентов ---------------- */
+  function renderFeed(feed) {
+    var host = $('feedList');
+    var taskBox = $('feedTask');
+    if (!host) return;
+    var requests = (feed && feed.requests) || [];
+    host.innerHTML = '';
+    if (!requests.length) {
+      var empty = document.createElement('div');
+      empty.className = 'feed__empty';
+      empty.textContent = 'Запросов пока нет. Опишите, что нужно, — в чате или через «Мои агенты» в CRM.';
+      host.appendChild(empty);
+    } else {
+      requests.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'feed__item';
+        var status = item.status === 'fixed' ? 'Исправлено'
+          : item.status === 'in_progress' ? 'В работе'
+          : item.status === 'closed' ? 'Закрыто' : 'Принято';
+        var meta = [];
+        if (item.agentName) meta.push(item.agentName);
+        if (item.rechecks) meta.push('проверено раз: ' + item.rechecks);
+        row.innerHTML = '<div class="feed__text">' + esc(item.symptom) + '</div>'
+          + '<div class="feed__meta">' + esc(status) + (meta.length ? ' · ' + esc(meta.join(' · ')) : '') + '</div>'
+          + (item.fixText ? '<div class="feed__text" style="margin-top:6px">Что сделали: ' + esc(item.fixText) + '</div>' : '')
+          + (item.verificationNote ? '<div class="feed__meta">Проверка: ' + esc(item.verificationNote) + '</div>' : '');
+        host.appendChild(row);
+      });
+    }
+    if (!taskBox) return;
+    var task = (feed && feed.task) || null;
+    taskBox.innerHTML = '';
+    if (!task) {
+      var note = document.createElement('div');
+      note.className = 'ms';
+      note.textContent = 'Пока ничего не пришло. Как только студия возьмёт запрос в работу, здесь появится ответ агентов.';
+      taskBox.appendChild(note);
+      return;
+    }
+    var head = document.createElement('div');
+    head.className = 'mt';
+    head.textContent = task.ok ? 'Агенты отработали' : 'Задание не выполнено';
+    taskBox.appendChild(head);
+    if (task.summary) {
+      var summary = document.createElement('div');
+      summary.className = 'ms';
+      summary.textContent = task.summary;
+      taskBox.appendChild(summary);
+    }
+    (task.dialogs || []).forEach(function (line) {
+      var d = document.createElement('div');
+      d.className = 'feed__item';
+      d.innerHTML = '<div class="feed__who">' + esc(line.agent || 'Агент') + '</div>'
+        + '<div class="feed__text">' + esc(line.text || '') + '</div>';
+      taskBox.appendChild(d);
+    });
+  }
+
+  function loadFeed() {
+    return fetch('/v1/feed', { headers: headers() })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { renderFeed((j && j.feed) || null); })
+      .catch(function () { /* лента появится позже */ });
   }
 
   /* ---------------- чат ---------------- */

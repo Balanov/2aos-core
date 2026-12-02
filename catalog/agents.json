@@ -918,5 +918,39 @@
       "checkedAt": "2026-12-02T10:00:00.000Z"
     },
     "source": "ТЗ БАИ-2026-0008, локальная версия 1.0"
+  },
+  {
+    "slug": "site-requests",
+    "schemaVersion": "2aos.agent/v1",
+    "name": "Агент приёма заявок с сайта",
+    "cluster": "Клиентский сервис и продажи",
+    "description": [
+      "Принимает заявку с сайта и сам уточняет детали: контакт, запрос, объём",
+      "Передаёт готовую заявку менеджеру в Telegram вместе с историей диалога",
+      "Отсекает спам, ведёт список заявок в обычном файле и сводку за день"
+    ],
+    "status": "active",
+    "runtime": {
+      "kind": "builtin",
+      "handler": "site-requests"
+    },
+    "pricing": {
+      "currency": "RUB",
+      "monthlyMinor": 1990000,
+      "setupMinor": 12990000,
+      "unit": null
+    },
+    "launchDays": 5,
+    "hardware": "CPU: 2 ядра (i3 / Ryzen 3)\nGPU: — ",
+    "advertised": {
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        "telegram"
+      ],
+      "checkedAt": "2026-12-02T21:00:00.000Z"
+    },
+    "source": "ТЗ TULA-SVC-1202-162725 (ООО «Тульский Мёд»), локальная версия 1.0"
   }
 ]
