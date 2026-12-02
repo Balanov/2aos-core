@@ -30,6 +30,7 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 
 ## Что реализовано
 
+- **YouTube-агент:** коннектор YouTube Data API v3 встроен в коннектор-диспетчер ядра: 6 типов комментариев, режимы «Наблюдение / Черновик / Автоответ / Пауза», лиды в `leads.md`, база знаний с цитатами, публикация ответов только через approval → outbox → dispatch. Подробности: [docs/YOUTUBE-AGENT.md](docs/YOUTUBE-AGENT.md).
 - **26 встроенных типов агентов:** все 24 типа из публичного каталога BAIagent, Email-маркетолог и презентации. Реальные возможности и границы: [docs/AGENT_CATALOG.md](docs/AGENT_CATALOG.md).
 - **ИИ-директор:** доказательные наблюдения, текущая стоимость процесса, рекомендации, метрика пилота и stop condition. Не выдумывает проблему без входных данных.
 - **Совместная работа:** durable jobs, зависимости DAG, bounded concurrency, retry, lease, dead-letter, epoch stop, shared business objects, versioned artifacts и групповые сообщения.
@@ -39,6 +40,14 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 - **Приватный рынок:** opt-in, default deny, запрет сырого текста/ID, независимая группа от пяти tenant, округление и экспортный аудит.
 - **Интеграции:** generic signed webhook, SMTP, Telegram, WhatsApp Cloud API, локальная модель на рантайме 2AOS, RAG с цитатами.
 - **API:** REST/JSON, bearer keys, RBAC, tenant isolation, OpenAPI, зашифрованные настройки интеграций и hash-chain аудит.
+
+## Клиентский комплект (скачать)
+
+Готовый архив для установки одной командой — [2Aos-client-youtube.zip](https://github.com/Balanov/2aos-core/releases/download/v0.2.0-youtube-client/2Aos-client-youtube.zip) (релиз [v0.2.0-youtube-client](https://github.com/Balanov/2aos-core/releases/tag/v0.2.0-youtube-client)).
+
+В архиве: ядро с YouTube-коннектором, агент `youtube-comments`, панель в браузере `http://127.0.0.1:8787`, Telegram-панель, установщик `УСТАНОВИТЬ.cmd`, автозапуск и сторож. Ключей в комплекте нет: подключение канала клиент подтверждает сам в браузере, refresh-токен хранится локально в зашифрованной базе.
+
+Инструкция для клиента: [client-kit/README-КЛИЕНТ-YOUTUBE.md](client-kit/README-КЛИЕНТ-YOUTUBE.md). Детали агента: [docs/YOUTUBE-AGENT.md](docs/YOUTUBE-AGENT.md).
 
 ## Быстрый старт
 
@@ -71,7 +80,7 @@ npm run smoke:host
 npm run test:coverage
 ```
 
-На момент публикации 0.2: **53/53 теста**, включая host watcher, системные approvals, developer flow, реальные HTTP-циклы, SMTP, ZIP traversal, Ed25519, retry, epoch stop, tenant isolation и приватный k-порог. Измеренное покрытие: **86,30 % строк**. Подробности: [docs/VALIDATION.md](docs/VALIDATION.md).
+На момент публикации 0.2: **189/189 тестов**, включая host watcher, системные approvals, developer flow, реальные HTTP-циклы, SMTP, ZIP traversal, Ed25519, retry, epoch stop, tenant isolation, приватный k-порог и полный конвейер YouTube-агента (классификация, режимы, черновик, публикация, лиды, Telegram). Измеренное покрытие: **86,6 % строк**, 70,9 % веток, 85,6 % функций. Подробности: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Подключение локальной модели
 
