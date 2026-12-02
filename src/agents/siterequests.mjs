@@ -9,14 +9,17 @@
    - уточнение — один вопрос за раз, не больше maxClarificationRounds попыток;
    - заявка уходит менеджеру только когда известны контакт, запрос и имя;
    - спам с формы менеджеру не передаётся;
+   - цены клиенту не называются: их видит только менеджер;
    - недоступный Telegram не причина потерять заявку: она сохранена в ядре и в файле;
    - проверочный прогон (самопроверка) не читает и не меняет данные клиента. */
 import { canonicalJson, id, nowIso, require } from '../util.mjs';
 import { result } from './helpers.mjs';
-import { collectSlots, clarificationQuestion, detectOffTopic, detectPriority, detectSpam, missingSlots } from '../siterequests/slots.mjs';
+import { collectSlots, clarificationQuestion, detectOffTopic, detectSpam, missingSlots } from '../siterequests/slots.mjs';
 import { appendTurn, loadDialog, requestsForDay, saveDialog } from '../siterequests/dialog.mjs';
 import { appendRequest, managerCard, notifyManager, requestKeyboard, saveLead } from '../siterequests/handoff.mjs';
 import { buildDigest, digestText } from '../siterequests/digest.mjs';
+import { loadProfile, profileCatalog, profileReplies, profileRules } from '../siterequests/profile.mjs';
+import { normalizeText } from '../siterequests/text.mjs';
 
 /* Надёжность источника: значение из формы или каталога сильнее догадки из текста. */
 function sourceStrength(source, key = '') {
@@ -38,6 +41,8 @@ const DEFAULT_SETTINGS = {
   requestsFile: '',
   managerChatId: '',
   integrationName: 'telegram',
+  /* Профиль клиента: путь к файлу или сам профиль. */
+  profile: '',
 };
 
 /** Настройки агента: из конфигурации ядра, с запасными значениями. */
@@ -60,6 +65,28 @@ function today() {
 }
 
 /**
+ * Срочность заявки по правилам клиента.
+ * Для клиента без профиля действуют общие правила ядра.
+ */
+function resolvePriority(profile, text, slots) {
+  if (!profile) return detectPriorityFallback(text, slots);
+  const rules = profileRules(profile);
+  const haystack = normalizeText(text);
+  const urgent = (rules.urgentWords || []).map(normalizeText).filter(Boolean);
+  if (urgent.some((word) => haystack.includes(word))) return 'high';
+  if (rules.bulkThreshold > 0 && slots.quantity && Number(slots.quantity) >= rules.bulkThreshold) return 'high';
+  return 'normal';
+}
+
+/** Общие правила срочности ядра: используются, когда профиля клиента нет. */
+function detectPriorityFallback(text, slots) {
+  const source = String(text || '');
+  if (/сроч|оптом|оплат|договор|сч[её]т|факс|контракт|возврат|жалоб|отмен|партн[её]рск|оптов/i.test(source)) return 'high';
+  if (slots.quantity && Number(slots.quantity) >= 50) return 'high';
+  return 'normal';
+}
+
+/**
  * Агент: принять заявку с сайта, уточнить детали, передать менеджеру.
  */
 export async function siteRequests(input, context) {
@@ -75,6 +102,13 @@ export async function siteRequests(input, context) {
   if (settings.enabled === false) {
     return result({ status: 'disabled', reason: 'Агент приёма заявок выключен в настройках ядра' }, { usage: { unit: 'run', quantity: 1 } });
   }
+
+  /* Профиль клиента: товары, цены, города, реплики и правила. */
+  const profile = loadProfile({ profile: settings.profile });
+  const replies = profileReplies(profile);
+  const rules = profileRules(profile);
+  const maxRounds = rules.maxClarificationRounds ?? settings.maxClarificationRounds;
+  const dailyLimit = rules.dailyLimit ?? settings.dailyLimit;
 
   /* Сводка за день: отдельный запуск, без новой заявки. */
   if (input.digestOnly === true) {
@@ -94,7 +128,9 @@ export async function siteRequests(input, context) {
   const sessionId = String(input.sessionId || '').trim();
   require(sessionId, 422, 'validation_error', 'sessionId is required');
   const text = String(input.message || '').trim();
-  const catalog = Array.isArray(input.catalog) ? input.catalog : [];
+  /* Каталог из формы важнее профиля: сайт клиента знает свой товар лучше. */
+  const formCatalog = Array.isArray(input.catalog) ? input.catalog.filter((item) => item && item.name) : [];
+  const catalog = formCatalog.length ? formCatalog : profileCatalog(profile);
 
   let dialog = verification ? null : loadDialog(store, tenantId, sessionId);
   /* Диалог, который давно не двигался, — это новая заявка, а не продолжение старой:
@@ -106,7 +142,7 @@ export async function siteRequests(input, context) {
 
   /* Новые данные дополняют прошлые: пустое поле не затирает уже названное,
      и размытый текст ответа на уточняющий вопрос не вытесняет то, что уже понято. */
-  const fresh = collectSlots({ input, text, catalog });
+  const fresh = collectSlots({ input, text, catalog, profile });
   const slots = { ...(dialog?.slots || {}) };
   const sources = { ...(dialog?.sources || {}) };
   for (const [key, value] of Object.entries(fresh.slots)) {
@@ -133,28 +169,28 @@ export async function siteRequests(input, context) {
     return result({
       status: 'rejected',
       reason: spam.reason,
-      reply: 'Заявка не принята: сообщение похоже на рекламу. Напишите, пожалуйста, обычным текстом.',
+      reply: replies.spam,
       requestId: null,
     }, { usage: { unit: 'request', quantity: 1 } });
   }
 
   /* Дневной лимит: страховка от лавины заявок и от повторной отправки формы. */
   const todayRows = requestsForDay(store, tenantId, today());
-  if (!verification && settings.dailyLimit > 0 && todayRows.length >= settings.dailyLimit) {
+  if (!verification && dailyLimit > 0 && todayRows.length >= dailyLimit) {
     return result({
       status: 'limit_reached',
-      reason: 'Достигнут дневной лимит заявок (' + settings.dailyLimit + '). Разберите их вручную.',
+      reason: 'Достигнут дневной лимит заявок (' + dailyLimit + '). Разберите их вручную.',
       receivedToday: todayRows.length,
       reply: 'Заявок сегодня уже много — мы свяжемся с вами чуть позже.',
     }, { usage: { unit: 'run', quantity: 1 } });
   }
 
   const rounds = (dialog?.rounds || 0) + 1;
-  const missing = missingSlots(slots);
-  const clarification = clarificationQuestion(slots);
+  const missing = missingSlots(slots, profile);
+  const clarification = clarificationQuestion(slots, profile);
 
   /* Не хватает данных — задаём один вопрос и ждём ответа клиента. */
-  if (missing.length && rounds <= settings.maxClarificationRounds) {
+  if (missing.length && rounds <= maxRounds) {
     persist(appendTurn, store, tenantId, sessionId, 'client', text);
     const requestId = verification
       ? id('sreq')
@@ -178,8 +214,7 @@ export async function siteRequests(input, context) {
   }
 
   /* Всё известно — передаём заявку менеджеру. */
-  const priority = detectPriority(text, slots);
-  const offTopic = detectOffTopic(text);
+  const priority = offTopicPriority(offTopicCheck(text), resolvePriority(profile, text, slots));
   const request = {
     id: dialog?.requestId || id('sreq'),
     sessionId,
@@ -190,9 +225,17 @@ export async function siteRequests(input, context) {
     need: slots.need || '',
     quantity: Number.isFinite(slots.quantity) ? slots.quantity : null,
     unit: slots.unit || null,
+    size: slots.size || '',
     delivery: slots.delivery || '',
+    city: slots.city || '',
+    way: slots.way || '',
     page: slots.page || '',
-    priority: offTopic ? 'high' : priority,
+    priority,
+    bulk: slots.bulk === true || (rules.bulkThreshold > 0 && slots.quantity && Number(slots.quantity) >= rules.bulkThreshold),
+    askedPrice: slots.askedPrice === true,
+    priceMinor: Number.isFinite(slots.priceMinor) ? slots.priceMinor : null,
+    priceNote: slots.priceNote || '',
+    genericItem: slots.genericItem === true,
     missing,
     note: text,
     createdAt: nowIso(),
@@ -227,9 +270,7 @@ export async function siteRequests(input, context) {
   const needs = [];
   if (!delivery.delivered && deliver && !verification) needs.push('telegram');
 
-  const reply = missing.length
-    ? 'Заявка принята. Менеджер свяжется с вами — уточним детали по телефону.'
-    : 'Заявка принята. Менеджер уже получил её и свяжется с вами сегодня.';
+  const reply = missing.length ? replies.acceptedIncomplete : replies.accepted;
 
   return result({
     status: 'handed_off',
@@ -247,4 +288,14 @@ export async function siteRequests(input, context) {
     artifacts: [{ kind: 'site_request.lead', content: request, metadata: { requestId, sessionId } }],
     usage: { unit: 'request', quantity: 1 },
   });
+}
+
+/** Вопрос вне компетенции агента — тоже к человеку, но с пометкой. */
+function offTopicCheck(text) {
+  return detectOffTopic(text);
+}
+
+/** Пометка «вне нашей компетенции» важнее обычной срочности. */
+function offTopicPriority(offTopic, priority) {
+  return offTopic ? 'high' : priority;
 }

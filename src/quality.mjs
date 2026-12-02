@@ -1,5 +1,6 @@
 import { canonicalJson, id, nowIso, optionalString, require, requiredString } from './util.mjs';
 import { runAgent } from './agents/index.mjs';
+import { loadProfile } from './siterequests/profile.mjs';
 
 /**
  * Контур качества: обратная связь клиента → цепочка «5 почему» → доработка → проверка.
@@ -260,7 +261,14 @@ export class Quality {
 
   fixtures(agentSlug) {
     const all = this.selftests || {};
-    return all[agentSlug] || [];
+    const base = all[agentSlug] || [];
+    /* Кейсы клиента лежат в его профиле: проверка идёт по тем же правилам ядра. */
+    let profile = null;
+    try {
+      profile = loadProfile({ profile: this.store?.config?.siteRequests?.profile });
+    } catch { profile = null; }
+    const extra = (profile?.selftests || []).map((item) => ({ ...item, profile: profile.id }));
+    return [...base, ...extra];
   }
 
   loadSelfTests(fixtures) {

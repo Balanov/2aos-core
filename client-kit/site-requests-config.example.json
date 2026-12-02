@@ -2,5 +2,6 @@
   "telegramToken": "1234567890:AA...токен-бота-менеджера",
   "telegramChatId": "123456789",
   "requestsFile": "requests.md",
-  "managerChatId": ""
+  "managerChatId": "",
+  "profile": "clients/tula-honey/profile.json"
 }

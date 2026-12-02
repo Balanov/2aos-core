@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "2aos.client-profile/v1",
+  "id": "example-client",
+  "client": {
+    "name": "ООО «Пример»",
+    "contract": "",
+    "city": "",
+    "address": "",
+    "phone": "",
+    "telegram": "",
+    "hours": "",
+    "site": ""
+  },
+  "products": [
+    {
+      "id": "good-1",
+      "name": "Товар первый",
+      "unit": "шт",
+      "priceMinor": 100000,
+      "priceNote": "за штуку"
+    },
+    {
+      "id": "good-2",
+      "name": "Товар второй",
+      "unit": "шт",
+      "priceMinor": 200000,
+      "priceNote": "за штуку"
+    }
+  ],
+  "rules": {
+    "bulkThreshold": 20,
+    "bulkWords": [
+      "оптом",
+      "опт"
+    ],
+    "urgentWords": [
+      "срочно",
+      "сегодня до",
+      "завтра до"
+    ],
+    "cities": [
+      "Город",
+      "Область"
+    ],
+    "ways": {
+      "самовывоз": [
+        "самовывоз",
+        "заберу",
+        "приеду"
+      ],
+      "доставка": [
+        "достав",
+        "привез",
+        "привезти",
+        "курьер"
+      ]
+    },
+    "askDeliveryCity": true,
+    "maxClarificationRounds": 4,
+    "dailyLimit": 45
+  },
+  "replies": {
+    "askContact": "Подскажите, пожалуйста, телефон или Telegram — как с вами удобнее связаться?",
+    "askNeed": "Что именно нужно и в каком объёме?",
+    "askName": "Как к вам обращаться?",
+    "askCity": "В какой город доставим?",
+    "accepted": "Заявка принята! Менеджер уже получил её и свяжется с вами сегодня.",
+    "acceptedIncomplete": "Заявка принята! Менеджер свяжется с вами и уточнит детали по телефону.",
+    "spam": "Заявка не принята: сообщение похоже на рекламу. Напишите, пожалуйста, обычным текстом."
+  },
+  "stopList": [
+    "точная цена",
+    "лучшая цена",
+    "мы гарантируем",
+    "доставка за 1 день"
+  ],
+  "faq": [],
+  "pricesUpdatedAt": "",
+  "selftests": [
+    {
+      "name": "профиль клиента: заявка без контакта — один уточняющий вопрос",
+      "input": {
+        "sessionId": "profile-1",
+        "message": "Нужен товар"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "clarifying"
+        },
+        {
+          "path": "missing",
+          "operator": "contains",
+          "value": "contact"
+        }
+      ]
+    },
+    {
+      "name": "профиль клиента: полная заявка уходит менеджеру",
+      "input": {
+        "sessionId": "profile-2",
+        "message": "Нужен товар первый 2 штуки",
+        "name": "Иван",
+        "contact": "+7 900 123-45-67"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "handed_off"
+        },
+        {
+          "path": "request.need",
+          "operator": "equals",
+          "value": "Товар первый"
+        }
+      ]
+    }
+  ]
+}

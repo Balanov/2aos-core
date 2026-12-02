@@ -31,7 +31,7 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 ## Что реализовано
 
 - **YouTube-агент:** коннектор YouTube Data API v3 встроен в коннектор-диспетчер ядра: 6 типов комментариев, режимы «Наблюдение / Черновик / Автоответ / Пауза», лиды в `leads.md`, база знаний с цитатами, публикация ответов только через approval → outbox → dispatch. Подробности: [docs/YOUTUBE-AGENT.md](docs/YOUTUBE-AGENT.md).
-- **Агент приёма заявок с сайта:** заявка с формы → уточнение деталей по одному вопросу → готовая карточка менеджеру в Telegram; список заявок в `requests.md`, сводка за день, отсечение спама. Подробности: [docs/SITE-REQUESTS-AGENT.md](docs/SITE-REQUESTS-AGENT.md).
+- **Агент приёма заявок с сайта:** заявка с формы → уточнение деталей по одному вопросу → готовая карточка менеджеру в Telegram; список заявок в `requests.md`, сводка за день, отсечение спама. **Профиль клиента** (ассортимент, цены для менеджера, города, доставка, реплики) задаётся файлом — новый клиент подключается без правок ядра. Подробности: [docs/SITE-REQUESTS-AGENT.md](docs/SITE-REQUESTS-AGENT.md).
 - **Будильник на своём ПК:** фраза «буди в 7 утра по будням» ставит будильник на компьютере клиента, агент звонит и повторяет; окно будильника в браузере с кнопками «Отключить» и «Отложить». Подробности: [docs/ALARM-CLOCK-AGENT.md](docs/ALARM-CLOCK-AGENT.md).
 - **30 встроенных типов агентов:** все 24 типа из публичного каталога BAIagent, Email-маркетолог, презентации, ИИ-директор, YouTube-агент, приём заявок с сайта и будильник на ПК. Реальные возможности и границы: [docs/AGENT_CATALOG.md](docs/AGENT_CATALOG.md).
 - **ИИ-директор:** доказательные наблюдения, текущая стоимость процесса, рекомендации, метрика пилота и stop condition. Не выдумывает проблему без входных данных.
@@ -56,6 +56,12 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 В архиве: ядро с агентом `alarm-clock`, панель будильника в браузере `http://127.0.0.1:8787/alarm-clock`, установщик `client-kit\install-alarm-clock.ps1`, автозапуск в Windows и инструкция для клиента. Локальная модель этому комплекту не нужна: будильник работает без неё и без интернета.
 
 Инструкция для клиента: [client-kit/README-КЛИЕНТ-ALARM-CLOCK.md](client-kit/README-КЛИЕНТ-ALARM-CLOCK.md). Детали агента: [docs/ALARM-CLOCK-AGENT.md](docs/ALARM-CLOCK-AGENT.md).
+
+Комплект приёма заявок с сайта для ООО «Тульский Мёд»: [2Aos-client-site-requests-honey.zip](https://github.com/Balanov/2aos-core/releases/download/v0.2.3-site-requests-honey/2Aos-client-site-requests-honey.zip) (релиз [v0.2.3-site-requests-honey](https://github.com/Balanov/2aos-core/releases/tag/v0.2.3-site-requests-honey)).
+
+В архиве: ядро с агентом `site-requests`, профиль клиента (ассортимент мёда, цены, города доставки, опт, реплики), панель в браузере `http://127.0.0.1:8787`, Telegram-карточка менеджеру с кнопкой «Взять в работу», файл заявок `requests.md` и сводка за день.
+
+Инструкция для клиента: [client-kit/README-КЛИЕНТ-SITE-REQUESTS.md](client-kit/README-КЛИЕНТ-SITE-REQUESTS.md). Детали агента: [docs/SITE-REQUESTS-AGENT.md](docs/SITE-REQUESTS-AGENT.md). Как подключить другого клиента: [clients/README.md](clients/README.md).
 
 ## Быстрый старт
 
@@ -88,7 +94,7 @@ npm run smoke:host
 npm run test:coverage
 ```
 
-На момент публикации 0.2: **204/204 тестов**, включая host watcher, системные approvals, developer flow, реальные HTTP-циклы, SMTP, ZIP traversal, Ed25519, retry, epoch stop, tenant isolation, приватный k-порог, полный конвейер YouTube-агента (классификация, режимы, черновик, публикация, лиды, Telegram) и приём заявок с сайта (уточнение деталей, передача менеджеру, файл заявок, сводка за день). Измеренное покрытие: **86,6 % строк**, 70,9 % веток, 85,6 % функций. Подробности: [docs/VALIDATION.md](docs/VALIDATION.md).
+На момент публикации 0.2: **223/223 тестов**, включая host watcher, системные approvals, developer flow, реальные HTTP-циклы, SMTP, ZIP traversal, Ed25519, retry, epoch stop, tenant isolation, приватный k-порог, полный конвейер YouTube-агента (классификация, режимы, черновик, публикация, лиды, Telegram), приём заявок с сайта (уточнение деталей, передача менеджеру, файл заявок, сводка за день) и профиль клиента (узнавание товара, цена-ориентир менеджеру, город доставки, вопрос о цене, самовывоз). Подробности: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Подключение локальной модели
 

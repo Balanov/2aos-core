@@ -278,3 +278,98 @@ test('директор подбирает агента приёма заявок
   assert.equal(analysis.recommendations[0].agentSlug, 'site-requests');
   assert.equal(analysis.findings[0].pilot.metric, 'qualified_lead_rate');
 });
+
+/* ---------- профиль клиента ---------- */
+
+const CLIENT_PROFILE = resolve('clients/tula-honey/profile.json');
+
+test('профиль клиента: товар, город и цена-ориентир уходят менеджеру, клиенту цена не называется', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t, { profile: CLIENT_PROFILE });
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'p1', message: 'Нужен мёд липовый 20 банок, привезите в Тулу', name: 'Иван Петров', contact: '+7 900 123-45-67' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.status, 'handed_off');
+  assert.equal(output.request.need, 'Мёд липовый');
+  assert.equal(output.request.quantity, 20);
+  assert.equal(output.request.city, 'Тула');
+  assert.equal(output.request.way, 'доставка');
+  assert.equal(output.request.priority, 'high');
+  assert.equal(output.request.bulk, true);
+  const note = runtime.store.get("SELECT payload_json FROM outbox WHERE operation='message.send' ORDER BY created_at DESC LIMIT 1");
+  const card = JSON.parse(note.payload_json).text;
+  assert.ok(card.includes('Ориентир по прайсу'), 'менеджеру не показали цену-ориентир');
+  assert.ok(card.includes('890 ₽'), 'в карточке нет цены');
+  assert.ok(card.includes('Город доставки: Тула'));
+  assert.ok(card.includes('Получение: доставка'));
+  /* Клиенту цену не называем: в ответе клиенту её быть не должно. */
+  assert.equal(output.reply.includes('890'), false);
+  assert.equal(output.reply.includes('₽'), false);
+});
+
+test('профиль клиента: вопрос о цене остаётся менеджеру', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t, { profile: CLIENT_PROFILE });
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'p2', message: 'Сколько стоит гречичный мёд?' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.status, 'clarifying');
+  assert.equal(output.slots.askedPrice, true);
+  assert.equal(output.slots.need, 'Мёд гречичный');
+  assert.equal(output.reply.includes('950'), false);
+  assert.equal(output.reply.includes('₽'), false);
+});
+
+test('без профиля город и способ получения не выдумываются', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'p3', message: 'Нужен мёд, привезите в Тулу', name: 'Иван', contact: '+7 900 123-45-67' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.status, 'handed_off');
+  assert.equal(output.request.city, '');
+  assert.equal(output.request.way, '');
+});
+
+test('«мед» и «мёд» — один и тот же товар', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t, { profile: CLIENT_PROFILE });
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'p4', message: 'Нужен мед гречичный 3 банки, самовывоз', name: 'Иван', contact: '+7 900 123-45-67' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.request.need, 'Мёд гречичный');
+  assert.equal(output.request.way, 'самовывоз');
+  assert.equal(output.request.city, '');
+});
+
+test('доставка без города: агент уточняет город, а не придумывает его', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t, { profile: CLIENT_PROFILE });
+  const output = (await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'p5', message: 'Нужен мёд гречичный, привезите', name: 'Иван', contact: '+7 900 123-45-67' },
+    context: context(runtime, requestsFile),
+    store: runtime.store,
+  })).output;
+  assert.equal(output.status, 'clarifying');
+  assert.equal(output.missing.includes('city'), true);
+  assert.ok(output.question.includes('город'));
+});
+
+test('самопроверка клиента: кейсы профиля выполняются и проходят', async (t) => {
+  const { runtime } = siteFixture(t, { profile: CLIENT_PROFILE });
+  const check = await runtime.quality.selfcheck({ tenantId: 'tenant_default', actor: 'test', agentSlug: 'site-requests' });
+  assert.equal(check.ok, true, JSON.stringify(check.cases.filter((item) => !item.passed)));
+  assert.equal(check.total, 9, 'ожидались 4 общих кейса и 5 клиентских');
+  /* Проверка не трогает данные клиента. */
+  assert.equal(runtime.store.get('SELECT COUNT(*) count FROM site_requests').count, 0);
+  assert.equal(runtime.store.get("SELECT COUNT(*) count FROM outbox WHERE operation='message.send'").count, 0);
+});
+

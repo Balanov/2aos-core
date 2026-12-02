@@ -34,7 +34,7 @@ function readJson(relativePath) {
 }
 
 /* .env студии клиенту не отдаём: в нём могут быть ключи и локальные настройки. */
-function collect(directory, skip = new Set(['.git', 'node_modules', '.2aos', 'tests', '.tmp', '.tools', '.kimi', '.cache', 'references', 'website-source', 'tools', '.env', '2aos-client.json', 'youtube-config.json', 'leads.md', 'requests.md', 'logs', '.2aos-testbed'])) {
+function collect(directory, skip = new Set(['.git', 'node_modules', '.2aos', 'tests', '.tmp', '.tools', '.kimi', '.cache', 'references', 'website-source', 'tools', '.env', '2aos-client.json', 'youtube-config.json', 'leads.md', 'requests.md', 'logs', '.2aos-testbed', 'clients', 'knowledge'])) {
   const entries = {};
   for (const name of readdirSync(directory)) {
     if (skip.has(name)) continue;
@@ -86,6 +86,13 @@ fi
 export A2OS_ADMIN_KEY="$(node -p 'require("./2aos-client.json").apiKey')"
 export A2OS_PORT="\${A2OS_PORT:-8787}"
 export A2OS_HOST="\${A2OS_HOST:-127.0.0.1}"
+# профиль клиента: товары, цены и правила агента
+PROFILE_PATH="$(node -p 'require("./2aos-client.json").clientProfile || ""')"
+if [ -n "$PROFILE_PATH" ]; then
+  export A2OS_SITE_REQUESTS_PROFILE="$PROFILE_PATH"
+  touch .env
+  grep -q '^A2OS_SITE_REQUESTS_PROFILE=' .env || echo "A2OS_SITE_REQUESTS_PROFILE=$PROFILE_PATH" >> .env
+fi
 # адрес CRM: по нему ядро узнаёт про оплату и блокирует агентов, если срок вышел
 ENT_URL="$(node -p 'const m=require("./2aos-client.json"); m.entitlementUrl || (m.token ? (m.feedback||"").replace(/\/api\/feedback\.php$/,"/api/client-manifest.php?token="+m.token) : "")')"
 [ -n "$ENT_URL" ] && export A2OS_ENTITLEMENT_URL="$ENT_URL"
@@ -141,6 +148,13 @@ if (-not $entUrl -and $clientManifest.token -and $clientManifest.feedback) {
 if ($entUrl) { $env:A2OS_ENTITLEMENT_URL = $entUrl }
 $env:A2OS_PORT = if ($env:A2OS_PORT) { $env:A2OS_PORT } else { '8787' }
 $env:A2OS_HOST = if ($env:A2OS_HOST) { $env:A2OS_HOST } else { '127.0.0.1' }
+# профиль клиента: товары, цены и правила агента
+if ($clientManifest.clientProfile) {
+    $env:A2OS_SITE_REQUESTS_PROFILE = $clientManifest.clientProfile
+    if (-not ($envLines | Where-Object { $_ -match '^A2OS_SITE_REQUESTS_PROFILE=' })) { $envLines += 'A2OS_SITE_REQUESTS_PROFILE=' + $clientManifest.clientProfile }
+    [System.IO.File]::WriteAllLines($envPath, $envLines)
+    Write-Host "[OK] Профиль клиента подключён: $($clientManifest.clientProfile)"
+}
 
 __MODEL_SETUP__
 Write-Host ""
@@ -314,10 +328,23 @@ function buildBundle(options) {
       hardware: agent.hardware || '',
     })),
     feedback: { url: String(options['feedback-url'] || ''), channel: String(options['feedback-channel'] || 'crm') },
+    /* Профиль клиента: товары, цены и правила. Подключается на старте ядра. */
+    clientProfile: String(options.profile || '').replaceAll('\\', '/'),
     core: { version: '0.2.0', host: '127.0.0.1', port: 8787, node: '>=24' },
   };
 
   const entries = collect(ROOT);
+  /* Профиль клиента кладём в комплект: без него агент работает, но не знает товаров и цен. */
+  const profileOption = String(options.profile || '').trim();
+  if (profileOption) {
+    const profileFile = resolve(ROOT, profileOption);
+    if (!existsSync(profileFile)) throw new Error('Профиль клиента не найден: ' + profileOption);
+    const profileDir = dirname(profileFile);
+    for (const name of readdirSync(profileDir)) {
+      const path = resolve(profileDir, name);
+      if (statSync(path).isFile()) entries[relative(ROOT, path).replaceAll('\\', '/')] = readFileSync(path);
+    }
+  }
   /* Локальная модель нужна только тем агентам, которые к ней обращаются. */
   const selftests = readJson('catalog/selftests.json');
   const needsModel = chosen.some((agent) => (selftests[agent.slug] || []).some((item) => item.requiresModel));

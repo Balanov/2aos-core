@@ -78,7 +78,7 @@ test('invoice-ocr takes text from the client and leaves an empty document', asyn
 test('knowledge-rag maps the question into query', () => {
   assert.equal(adaptInput('knowledge-rag', { query: 'Как работает индексация?' }).query, 'Как работает индексация?');
   assert.equal(adaptInput('knowledge-rag', { message: 'Как работает индексация?' }).query, 'Как работает индексация?');
-  /* Необязательный объект, который не передан, остаётся не��ереданным — иначе агент
+  /* Необязательный объект, который не передан, остаётся непереданным — иначе агент
      переключится в другую ветку (например, RAG ушёл бы в режим загрузки). */
   assert.equal(adaptInput('knowledge-rag', { message: 'Как работает индексация?' }).ingest, undefined);
 });

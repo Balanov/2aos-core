@@ -11,11 +11,19 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { canonicalJson, id, nowIso } from '../util.mjs';
+import { SLOT_LABELS } from './slots.mjs';
 
 const HEADER = '# Заявки с сайта\n\nФайл создан агентом автоматически. Одна строка таблицы — одна заявка.\n';
 
 function escapeCell(value) {
   return String(value ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+}
+
+/** Деньги в рублях: 89000 -> «890 ₽». */
+export function formatMoney(minor) {
+  const value = Number(minor);
+  if (!Number.isFinite(value)) return '';
+  return (value / 100).toLocaleString('ru-RU') + ' ₽';
 }
 
 /** Строка заявки в таблице. */
@@ -26,8 +34,9 @@ export function formatRequestRow(request) {
     escapeCell(request.contact || ''),
     escapeCell(request.need || ''),
     escapeCell(request.quantity || ''),
-    escapeCell(request.priority || 'обычная'),
+    escapeCell(request.priority === 'high' ? 'срочная' : request.bulk ? 'оптовая' : 'обычная'),
     escapeCell(request.status || 'новая'),
+    escapeCell([request.city, request.way].filter(Boolean).join(', ')),
   ];
   return '| ' + cells.join(' | ') + ' |';
 }
@@ -35,7 +44,7 @@ export function formatRequestRow(request) {
 function ensureFile(file) {
   if (existsSync(file)) return;
   mkdirSync(dirname(file), { recursive: true });
-  const columns = '| Дата | Клиент | Контакт | Запрос | Объём | Приоритет | Статус |\n| --- | --- | --- | --- | --- | --- | --- |\n';
+  const columns = '| Дата | Клиент | Контакт | Запрос | Объём | Приоритет | Статус | Доставка |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n';
   appendFileSync(file, HEADER + columns, 'utf8');
 }
 
@@ -67,10 +76,19 @@ export function managerCard(request) {
   if (request.company) lines.push('Компания: ' + request.company);
   lines.push('Запрос: ' + (request.need || 'не указан'));
   if (request.quantity) lines.push('Объём: ' + request.quantity + (request.unit ? ' ' + request.unit : ''));
+  if (request.size) lines.push('Фасовка: ' + request.size);
+  if (request.bulk && request.priority !== 'high') lines.push('Оптовая заявка');
+  if (request.genericItem) lines.push('Сорт не указан — уточните у клиента');
+  if (request.priceMinor) {
+    lines.push('Ориентир по прайсу: ' + formatMoney(request.priceMinor) + (request.priceNote ? ' (' + request.priceNote + ')' : '') + ' — уточните актуальную цену');
+  }
+  if (request.askedPrice) lines.push('Клиент спрашивает цену — ответьте лично');
+  if (request.city) lines.push('Город доставки: ' + request.city);
+  if (request.way) lines.push('Получение: ' + request.way);
   if (request.delivery) lines.push('Срок: ' + request.delivery);
   if (request.page) lines.push('Страница: ' + request.page);
   if (request.note) lines.push('Комментарий: ' + request.note);
-  if (request.missing?.length) lines.push('Не хватает данных: ' + request.missing.join(', '));
+  if (request.missing?.length) lines.push('Не хватает данных: ' + request.missing.map((key) => SLOT_LABELS[key] || key).join(', '));
   lines.push('ID заявки: ' + request.id);
   lines.push('Принято: ' + (request.createdAt || nowIso()));
   return lines.join('\n');
@@ -89,8 +107,14 @@ export function saveLead(store, tenantId, request) {
     sessionId: request.sessionId || null,
     need: request.need || '',
     quantity: request.quantity ?? null,
-    unit: request.unit || null,
+    unit: request.unit ?? null,
+    size: request.size || null,
     delivery: request.delivery || null,
+    city: request.city || null,
+    way: request.way || null,
+    bulk: request.bulk === true,
+    askedPrice: request.askedPrice === true,
+    priceMinor: request.priceMinor ?? null,
     page: request.page || null,
     priority: request.priority || 'normal',
     requestId: request.id || null,

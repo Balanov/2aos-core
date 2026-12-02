@@ -88,6 +88,8 @@ export function createConfig(overrides = {}) {
       sessionTtlHours: Number(overrides.siteRequests?.sessionTtlHours ?? process.env.A2OS_SITE_REQUESTS_SESSION_TTL_HOURS ?? 24),
       managerChatId: overrides.siteRequests?.managerChatId || process.env.A2OS_SITE_REQUESTS_MANAGER_CHAT_ID || '',
       integrationName: overrides.siteRequests?.integrationName || process.env.A2OS_SITE_REQUESTS_INTEGRATION_NAME || 'telegram',
+      /* Профиль клиента: файл с товарами, ценами, городами и правилами. Пусто — работаем без него. */
+      profile: overrides.siteRequests?.profile || process.env.A2OS_SITE_REQUESTS_PROFILE || '',
       botEnabled: overrides.siteRequests?.botEnabled ?? bool(process.env.A2OS_SITE_REQUESTS_BOT_ENABLED, false),
     },
     /* Будильник на своём ПК: агент разбирает фразу и ставит звонок,
