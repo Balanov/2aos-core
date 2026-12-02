@@ -51,6 +51,12 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 
 Инструкция для клиента: [client-kit/README-КЛИЕНТ-YOUTUBE.md](client-kit/README-КЛИЕНТ-YOUTUBE.md). Детали агента: [docs/YOUTUBE-AGENT.md](docs/YOUTUBE-AGENT.md).
 
+Комплект будильника на ПК: [2Aos-client-alarm-clock.zip](https://github.com/Balanov/2aos-core/releases/download/v0.2.2-alarm-clock/2Aos-client-alarm-clock.zip) (релиз [v0.2.2-alarm-clock](https://github.com/Balanov/2aos-core/releases/tag/v0.2.2-alarm-clock)).
+
+В архиве: ядро с агентом `alarm-clock`, панель будильника в браузере `http://127.0.0.1:8787/alarm-clock`, установщик `client-kit\install-alarm-clock.ps1`, автозапуск в Windows и инструкция для клиента. Локальная модель этому комплекту не нужна: будильник работает без неё и без интернета.
+
+Инструкция для клиента: [client-kit/README-КЛИЕНТ-ALARM-CLOCK.md](client-kit/README-КЛИЕНТ-ALARM-CLOCK.md). Детали агента: [docs/ALARM-CLOCK-AGENT.md](docs/ALARM-CLOCK-AGENT.md).
+
 ## Быстрый старт
 
 Требуется **Node.js 24+**. Ничего скачивать из npm не нужно после получения репозитория.
