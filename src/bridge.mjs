@@ -214,7 +214,7 @@ export function startBridge({ runtime, config, intervalMs = 60000 }) {
       const res = await getJson(base + '/api/client-feed.php?token=' + encodeURIComponent(manifest.token));
       if (res.status !== 200 || !res.data || !res.data.ok) return;
       runtime.store.run('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)',
-        ['client_feed', JSON.stringify(res.data)]);
+        'client_feed', JSON.stringify(res.data));
     } catch {
       /* Лента придёт позже — программа не должна зависнуть из-за сети. */
     }

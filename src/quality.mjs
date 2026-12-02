@@ -204,13 +204,13 @@ export class Quality {
     require(this.agent(agentSlug), 404, 'agent_not_found', 'Unknown agent');
     const fixtures = this.fixtures(agentSlug);
     require(fixtures.length, 404, 'no_selftests', 'No self-test fixtures for this agent');
-    let modelReady = this.model?.config?.model?.enabled === true;
-    if (!modelReady && typeof this.model?.resolve === 'function') {
-      try {
-        const state = await this.model.resolve();
-        modelReady = state?.enabled === true && !!state?.name;
-      } catch { modelReady = false; }
-    }
+    /* Модель считается готовой, когда она реально доступна. Конфиг может её включить,
+       а локальный рантайм — не отвечать: тогда кейс честно пропускается, а не падает. */
+    let modelReady = false;
+    try {
+      const health = await this.model.health();
+      modelReady = Boolean(health?.available);
+    } catch { modelReady = false; }
     const cases = [];
     for (const fixture of fixtures) {
       if (fixture.requiresModel && !modelReady) {
@@ -222,7 +222,7 @@ export class Quality {
         const execution = await runAgent({
           slug: agentSlug,
           input: fixture.input || {},
-          context: { tenantId, actor, model: this.model, knowledge: this.knowledge, store: this.store, director: this.director },
+          context: { tenantId, actor, model: this.model, knowledge: this.knowledge, store: this.store, director: this.director, verification: true },
           store: this.store,
         });
         const output = execution?.output ?? execution;

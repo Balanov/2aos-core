@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { createConfig } from '../src/config.mjs';
 import { createRuntime } from '../src/app.mjs';
 
+/* У каждого прогона своя база: накопленное состояние прошлых прогонов
+   не имеет права влиять на результат проверки. */
 function runtime(dataDir) {
-  return createRuntime(createConfig({ dataDir }));
+  const dir = dataDir + '-' + randomUUID();
+  return { rt: createRuntime(createConfig({ dataDir: dir })), dir };
 }
 
 test('feedback creates a task and asks the next "why"', () => {
-  const rt = runtime('F:/2Aos/.tmp/test-quality-feedback');
+  const { rt, dir } = runtime('F:/2Aos/.tmp/test-quality-feedback');
   const created = rt.quality.submit({
     tenantId: 'tenant_default', actor: 'user_admin', agentSlug: 'chat-voice',
     symptom: 'Агент не записывает клиента в CRM', severity: 'high',
@@ -22,10 +26,11 @@ test('feedback creates a task and asks the next "why"', () => {
   assert.equal(task.chain[0].answer, 'Агент не записывает клиента в CRM');
   assert.equal(task.complete, false);
   rt.store.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('chain of five whys advances one level at a time and requires a fix', () => {
-  const rt = runtime('F:/2Aos/.tmp/test-quality-chain');
+  const { rt, dir } = runtime('F:/2Aos/.tmp/test-quality-chain');
   const created = rt.quality.submit({
     tenantId: 'tenant_default', actor: 'user_admin', agentSlug: 'chat-voice',
     symptom: 'Не работает запись в CRM',
@@ -59,19 +64,21 @@ test('chain of five whys advances one level at a time and requires a fix', () =>
   });
   assert.equal(closed.status, 'verified');
   rt.store.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('self-check runs the fixtures of an agent', async () => {
-  const rt = runtime('F:/2Aos/.tmp/test-quality-selfcheck');
+  const { rt, dir } = runtime('F:/2Aos/.tmp/test-quality-selfcheck');
   const report = await rt.quality.selfcheck({ tenantId: 'tenant_default', actor: 'cli', agentSlug: 'chat-voice' });
   assert.equal(report.ok, true);
   assert.ok(report.total >= 3);
   assert.ok(report.cases.every((item) => item.passed));
   rt.store.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('every catalog agent with fixtures passes its self-check', async () => {
-  const rt = runtime('F:/2Aos/.tmp/test-quality-all');
+  const { rt, dir } = runtime('F:/2Aos/.tmp/test-quality-all');
   const fixtures = JSON.parse(readFileSync('catalog/selftests.json', 'utf8'));
   const broken = [];
   const skipped = [];
@@ -95,13 +102,15 @@ test('every catalog agent with fixtures passes its self-check', async () => {
     assert.deepEqual(skipped.sort(), expectedSkip);
   }
   rt.store.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('improvement list keeps the most severe feedback first', () => {
-  const rt = runtime('F:/2Aos/.tmp/test-quality-list');
+  const { rt, dir } = runtime('F:/2Aos/.tmp/test-quality-list');
   rt.quality.submit({ tenantId: 'tenant_default', actor: 'u', agentSlug: 'chat-voice', symptom: 'мелочь', severity: 'low' });
   rt.quality.submit({ tenantId: 'tenant_default', actor: 'u', agentSlug: 'chat-voice', symptom: 'критично', severity: 'critical' });
   const tasks = rt.quality.list({ tenantId: 'tenant_default' });
   assert.equal(tasks[0].severity, 'critical');
   rt.store.close();
+  rmSync(dir, { recursive: true, force: true });
 });

@@ -21,6 +21,7 @@ export function loadDialog(store, tenantId, sessionId) {
     rounds: Number(JSON.parse(row.payload_json || '{}').rounds || 0),
     turns,
     createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 

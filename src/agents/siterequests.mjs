@@ -9,7 +9,8 @@
    - уточнение — один вопрос за раз, не больше maxClarificationRounds попыток;
    - заявка уходит менеджеру только когда известны контакт, запрос и имя;
    - спам с формы менеджеру не передаётся;
-   - недоступный Telegram не причина потерять заявку: она сохранена в ядре и в файле. */
+   - недоступный Telegram не причина потерять заявку: она сохранена в ядре и в файле;
+   - проверочный прогон (самопроверка) не читает и не меняет данные клиента. */
 import { canonicalJson, id, nowIso, require } from '../util.mjs';
 import { result } from './helpers.mjs';
 import { collectSlots, clarificationQuestion, detectOffTopic, detectPriority, detectSpam, missingSlots } from '../siterequests/slots.mjs';
@@ -32,6 +33,8 @@ const DEFAULT_SETTINGS = {
   enabled: true,
   maxClarificationRounds: 3,
   dailyLimit: 60,
+  /* Сколько живёт незакрытый диалог: не ответил клиент за сутки — придёт новая заявка. */
+  sessionTtlHours: 24,
   requestsFile: '',
   managerChatId: '',
   integrationName: 'telegram',
@@ -65,6 +68,9 @@ export async function siteRequests(input, context) {
 
   /* Режим доставки: auto — по умолчанию, never — без уведомлений менеджеру. */
   const deliver = String(input.deliver || 'auto').toLowerCase() !== 'never';
+  /* Проверочный прогон: состояние клиента не читаем, не меняем и не засоряем. */
+  const verification = context.verification === true;
+  const persist = (fn, ...args) => (verification ? null : fn(...args));
 
   if (settings.enabled === false) {
     return result({ status: 'disabled', reason: 'Агент приёма заявок выключен в настройках ядра' }, { usage: { unit: 'run', quantity: 1 } });
@@ -73,8 +79,8 @@ export async function siteRequests(input, context) {
   /* Сводка за день: отдельный запуск, без новой заявки. */
   if (input.digestOnly === true) {
     const digest = buildDigest({ store, tenantId, day: today() });
-    let delivery = { delivered: false, reason: 'not_requested' };
-    if (deliver) {
+    let delivery = { delivered: false, reason: verification ? 'verification' : 'not_requested' };
+    if (deliver && !verification) {
       delivery = await notifyManager({
         store, dispatcher: context.dispatcher, tenantId, text: digestText(digest),
         idempotencyKey: 'sr-digest:' + tenantId + ':' + digest.day,
@@ -90,7 +96,13 @@ export async function siteRequests(input, context) {
   const text = String(input.message || '').trim();
   const catalog = Array.isArray(input.catalog) ? input.catalog : [];
 
-  const dialog = loadDialog(store, tenantId, sessionId);
+  let dialog = verification ? null : loadDialog(store, tenantId, sessionId);
+  /* Диалог, который давно не двигался, — это новая заявка, а не продолжение старой:
+     счётчик уточнений начинается заново, прежние слоты не наследуются. */
+  if (dialog && settings.sessionTtlHours > 0) {
+    const last = Date.parse(dialog.updatedAt || '');
+    if (Number.isFinite(last) && Date.now() - last > settings.sessionTtlHours * 3600_000) dialog = null;
+  }
 
   /* Новые данные дополняют прошлые: пустое поле не затирает уже названное,
      и размытый текст ответа на уточняющий вопрос не вытесняет то, что уже понято. */
@@ -115,9 +127,9 @@ export async function siteRequests(input, context) {
   /* Спам с формы: ни в ядро, ни менеджеру. */
   const spam = detectSpam(text);
   if (spam.spam) {
-    saveDialog(store, tenantId, sessionId, { status: 'rejected', slots, sources, rounds: (dialog?.rounds || 0) + 1, extra: { reason: spam.reason } });
-    appendTurn(store, tenantId, sessionId, 'client', text);
-    recordMetric(store, tenantId, 'requests_rejected', 1, { sessionId, reason: spam.reason });
+    persist(saveDialog, store, tenantId, sessionId, { status: 'rejected', slots, sources, rounds: (dialog?.rounds || 0) + 1, extra: { reason: spam.reason } });
+    persist(appendTurn, store, tenantId, sessionId, 'client', text);
+    persist(recordMetric, store, tenantId, 'requests_rejected', 1, { sessionId, reason: spam.reason });
     return result({
       status: 'rejected',
       reason: spam.reason,
@@ -128,7 +140,7 @@ export async function siteRequests(input, context) {
 
   /* Дневной лимит: страховка от лавины заявок и от повторной отправки формы. */
   const todayRows = requestsForDay(store, tenantId, today());
-  if (settings.dailyLimit > 0 && todayRows.length >= settings.dailyLimit) {
+  if (!verification && settings.dailyLimit > 0 && todayRows.length >= settings.dailyLimit) {
     return result({
       status: 'limit_reached',
       reason: 'Достигнут дневной лимит заявок (' + settings.dailyLimit + '). Разберите их вручную.',
@@ -143,10 +155,12 @@ export async function siteRequests(input, context) {
 
   /* Не хватает данных — задаём один вопрос и ждём ответа клиента. */
   if (missing.length && rounds <= settings.maxClarificationRounds) {
-    appendTurn(store, tenantId, sessionId, 'client', text);
-    const requestId = saveDialog(store, tenantId, sessionId, { status: 'clarifying', slots, sources, rounds, extra: { missing } });
-    appendTurn(store, tenantId, sessionId, 'agent', clarification.question);
-    recordMetric(store, tenantId, 'requests_clarifying', 1, { sessionId, missing });
+    persist(appendTurn, store, tenantId, sessionId, 'client', text);
+    const requestId = verification
+      ? id('sreq')
+      : saveDialog(store, tenantId, sessionId, { status: 'clarifying', slots, sources, rounds, extra: { missing } });
+    persist(appendTurn, store, tenantId, sessionId, 'agent', clarification.question);
+    persist(recordMetric, store, tenantId, 'requests_clarifying', 1, { sessionId, missing });
     return result({
       status: 'clarifying',
       requestId,
@@ -184,15 +198,17 @@ export async function siteRequests(input, context) {
     createdAt: nowIso(),
   };
 
-  appendTurn(store, tenantId, sessionId, 'client', text);
-  const requestId = saveDialog(store, tenantId, sessionId, { status: 'handed_off', slots, sources, rounds, priority: request.priority, extra: { missing } });
+  persist(appendTurn, store, tenantId, sessionId, 'client', text);
+  const requestId = verification
+    ? request.id
+    : saveDialog(store, tenantId, sessionId, { status: 'handed_off', slots, sources, rounds, priority: request.priority, extra: { missing } });
   request.id = requestId;
-  appendTurn(store, tenantId, sessionId, 'agent', 'Заявка передана менеджеру.');
-  saveLead(store, tenantId, request);
-  const file = appendRequest(settings.requestsFile || context.requestsFile || '', request);
+  persist(appendTurn, store, tenantId, sessionId, 'agent', 'Заявка передана менеджеру.');
+  persist(saveLead, store, tenantId, request);
+  const file = persist(appendRequest, settings.requestsFile || context.requestsFile || '', request);
 
-  let delivery = { delivered: false, reason: 'not_requested' };
-  if (deliver) {
+  let delivery = { delivered: false, reason: verification ? 'verification' : 'not_requested' };
+  if (deliver && !verification) {
     delivery = await notifyManager({
       store,
       dispatcher: context.dispatcher,
@@ -205,11 +221,11 @@ export async function siteRequests(input, context) {
     });
   }
 
-  recordMetric(store, tenantId, 'requests_handed_off', 1, { sessionId, priority: request.priority });
-  recordMetric(store, tenantId, 'requests_received', 1, { sessionId });
+  persist(recordMetric, store, tenantId, 'requests_handed_off', 1, { sessionId, priority: request.priority });
+  persist(recordMetric, store, tenantId, 'requests_received', 1, { sessionId });
 
   const needs = [];
-  if (!delivery.delivered && deliver) needs.push('telegram');
+  if (!delivery.delivered && deliver && !verification) needs.push('telegram');
 
   const reply = missing.length
     ? 'Заявка принята. Менеджер свяжется с вами — уточним детали по телефону.'

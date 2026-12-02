@@ -4,7 +4,7 @@
    Боевых доступов у студии нет, поэтому Telegram проверяется через коннектор memory. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createConfig } from '../src/config.mjs';
@@ -16,7 +16,7 @@ import { startApi } from './helpers.mjs';
 
 /* ---------- окружение ---------- */
 
-function siteFixture(t) {
+function siteFixture(t, options = {}) {
   const root = resolve('.tmp', randomUUID());
   mkdirSync(root, { recursive: true });
   const requestsFile = resolve(root, 'requests.md');
@@ -25,7 +25,7 @@ function siteFixture(t) {
     masterKey: Buffer.alloc(32, 6).toString('base64'),
     adminKey: 'test-key',
     logLevel: 'silent',
-    siteRequests: { requestsFile, maxClarificationRounds: 3, dailyLimit: 60 },
+    siteRequests: { requestsFile, maxClarificationRounds: 3, dailyLimit: 60, sessionTtlHours: 24, ...options },
   });
   const runtime = createRuntime(config);
   t.after(async () => {
@@ -188,6 +188,59 @@ test('сводка за день считает заявки и отдаёт т�
   assert.equal(digest.digest.total, 1);
   assert.equal(digest.digest.handedOff, 1);
   assert.ok(digest.text.includes('Заявки с сайта'));
+});
+
+/* ---------- самопроверка и пределы ---------- */
+
+test('самопроверка агента повторяется и не трогает данные клиента', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t);
+  const first = await runtime.quality.selfcheck({ tenantId: 'tenant_default', actor: 'test', agentSlug: 'site-requests' });
+  const second = await runtime.quality.selfcheck({ tenantId: 'tenant_default', actor: 'test', agentSlug: 'site-requests' });
+  assert.equal(first.ok, true, 'первый прогон самопроверки');
+  assert.equal(second.ok, true, 'повторный прогон самопроверки');
+  assert.equal(first.skipped, 0);
+  assert.deepEqual(first.cases.map((item) => item.passed), second.cases.map((item) => item.passed));
+  /* Данные клиента не тронуты: ни лидов, ни заявок, ни файла, ни сообщений менеджеру. */
+  assert.equal(runtime.store.get("SELECT COUNT(*) count FROM leads WHERE kind='site-request'").count, 0);
+  assert.equal(runtime.store.get('SELECT COUNT(*) count FROM site_requests').count, 0);
+  assert.equal(runtime.store.get("SELECT COUNT(*) count FROM outbox WHERE operation='message.send'").count, 0);
+  assert.equal(existsSync(requestsFile), false);
+});
+
+test('дневной лимит останавливает поток заявок', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t, { dailyLimit: 1 });
+  const ctx = context(runtime, requestsFile);
+  const first = await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'limit-1', message: 'Нужно 20 банок мёда', name: 'Иван', contact: '+7 900 123-45-67' },
+    context: ctx,
+    store: runtime.store,
+  });
+  assert.equal(first.output.status, 'handed_off');
+  const second = await runAgent({
+    slug: 'site-requests',
+    input: { sessionId: 'limit-2', message: 'Нужно 20 банок мёда', name: 'Пётр', contact: '+7 900 222-33-44' },
+    context: ctx,
+    store: runtime.store,
+  });
+  assert.equal(second.output.status, 'limit_reached');
+  assert.equal(second.output.receivedToday, 1);
+});
+
+test('диалог, который давно не двигался, начинается заново', async (t) => {
+  const { runtime, requestsFile } = siteFixture(t, { sessionTtlHours: 1 });
+  const ctx = context(runtime, requestsFile);
+  for (const text of ['Хочу мёд', 'Иван', 'Меня зовут Иван']) {
+    await runAgent({ slug: 'site-requests', input: { sessionId: 'ttl-1', message: text }, context: ctx, store: runtime.store });
+  }
+  /* Три уточнения израсходованы — дальше заявка ушла бы менеджеру. */
+  const exhausted = await runAgent({ slug: 'site-requests', input: { sessionId: 'ttl-1', message: 'Ещё подскажите' }, context: ctx, store: runtime.store });
+  assert.equal(exhausted.output.status, 'handed_off');
+  /* Клиент вернулся через сутки — это новая заявка, а не продолжение старой. */
+  runtime.store.run("UPDATE site_requests SET updated_at=? WHERE session_id='ttl-1'", new Date(Date.now() - 2 * 3600_000).toISOString());
+  const fresh = await runAgent({ slug: 'site-requests', input: { sessionId: 'ttl-1', message: 'Здравствуйте, хочу мёд' }, context: ctx, store: runtime.store });
+  assert.equal(fresh.output.status, 'clarifying');
+  assert.equal(fresh.output.round, 1);
 });
 
 /* ---------- HTTP ---------- */

@@ -85,6 +85,7 @@ export function createConfig(overrides = {}) {
       requestsFile: overrides.siteRequests?.requestsFile || process.env.A2OS_SITE_REQUESTS_FILE || resolve(process.cwd(), 'requests.md'),
       maxClarificationRounds: Number(overrides.siteRequests?.maxClarificationRounds ?? process.env.A2OS_SITE_REQUESTS_MAX_ROUNDS ?? 3),
       dailyLimit: Number(overrides.siteRequests?.dailyLimit ?? process.env.A2OS_SITE_REQUESTS_DAILY_LIMIT ?? 60),
+      sessionTtlHours: Number(overrides.siteRequests?.sessionTtlHours ?? process.env.A2OS_SITE_REQUESTS_SESSION_TTL_HOURS ?? 24),
       managerChatId: overrides.siteRequests?.managerChatId || process.env.A2OS_SITE_REQUESTS_MANAGER_CHAT_ID || '',
       integrationName: overrides.siteRequests?.integrationName || process.env.A2OS_SITE_REQUESTS_INTEGRATION_NAME || 'telegram',
       botEnabled: overrides.siteRequests?.botEnabled ?? bool(process.env.A2OS_SITE_REQUESTS_BOT_ENABLED, false),
