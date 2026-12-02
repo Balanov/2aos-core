@@ -1,10 +1,26 @@
 import { canonicalJson, digest, HttpError, id, nowIso, require, sleep } from './util.mjs';
 import { runAgent } from './agents/index.mjs';
+import { assertEntitled, refreshEntitlements } from './entitlements.mjs';
 
 export class Orchestrator {
-  constructor({ store, billing, model, knowledge, dispatcher }) {
-    this.store = store; this.billing = billing; this.model = model; this.knowledge = knowledge; this.dispatcher = dispatcher;
+  constructor({ store, billing, model, knowledge, dispatcher, entitlementUrl, director, youtube }) {
+    this.store = store; this.billing = billing; this.model = model; this.knowledge = knowledge; this.dispatcher = dispatcher; this.director = director || null; this.youtube = youtube || null;
+    this.entitlementUrl = entitlementUrl || null; this.entitlementCheckedAt = 0;
     this.timer = null; this.workers = new Set(); this.running = false;
+  }
+
+  /* Статус оплаты — из CRM. Обновляем перед задачей, чтобы неоплата отключала агента сразу. */
+  async ensureEntitlements(force = false) {
+    if (!this.entitlementUrl) return null;
+    if (!force && Date.now() - this.entitlementCheckedAt < 30_000) return null;
+    try {
+      const result = await refreshEntitlements({ store: this.store, url: this.entitlementUrl });
+      this.entitlementCheckedAt = Date.now();
+      return result;
+    } catch (error) {
+      this.entitlementCheckedAt = Date.now();
+      return { error: error.message };
+    }
   }
 
   enqueue({ tenantId, agentSlug, type = 'run', payload = {}, idempotencyKey, priority = 100, dependsOn = [], maxAttempts = 3, runAt, actor, autonomous = false, conversationId = null }) {
@@ -67,8 +83,12 @@ export class Orchestrator {
     }, Math.max(1000, Math.floor(this.store.config.leaseMs / 3)));
     heartbeat.unref();
     try {
+      /* Доступ к агенту определяется оплатой: нет пробного периода и нет
+         оплаченных месяцев — задача не выполняется. */
+      await this.ensureEntitlements();
+      assertEntitled(this.store, job.tenant_id, job.agent_slug);
       const input = { ...envelope.input, context: { jobId: job.id, dependencies: dependencyOutputs, businessObjects, epoch: job.epoch } };
-      const execution = await runAgent({ slug: job.agent_slug, input, context: { tenantId: job.tenant_id, actor: job.lease_owner, model: this.model, knowledge: this.knowledge, store: this.store, jobId: job.id }, store: this.store });
+      const execution = await runAgent({ slug: job.agent_slug, input, context: { tenantId: job.tenant_id, actor: job.lease_owner, model: this.model, knowledge: this.knowledge, store: this.store, jobId: job.id, director: this.director, orchestrator: this, dispatcher: this.dispatcher, youtube: this.youtube, leadsFile: this.store.config?.youtube?.leadsFile || '' }, store: this.store });
       if (job.epoch !== this.store.epoch()) {
         this.store.run("UPDATE jobs SET status='cancelled',error='Late completion rejected by epoch fence',updated_at=? WHERE id=? AND epoch=?", nowIso(), job.id, job.epoch);
         return { jobId: job.id, status: 'rejected_late_completion' };
@@ -116,7 +136,7 @@ export class Orchestrator {
     const availableAt = effect.payload?.publishAt || nowIso();
     if (autonomous && effect.consequential !== false) {
       require(integration, 503, 'integration_not_configured', `Autonomous effect requires configured integration: ${effect.integration}`);
-      this.store.run('INSERT INTO outbox(id,tenant_id,integration_id,operation,payload_json,idempotency_key,status,available_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', outboxId, job.tenant_id, integration.id, effect.type, canonicalJson(effect.payload), idempotencyKey, 'pending', availableAt, nowIso(), nowIso());
+      this.store.run('INSERT INTO outbox(id,tenant_id,integration_id,operation,payload_json,idempotency_key,status,available_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)', outboxId, job.tenant_id, integration.id, effect.type, canonicalJson(effect.payload), idempotencyKey, 'pending', availableAt, nowIso(), nowIso());
       if (Date.parse(availableAt) > Date.now()) return { outboxId, status: 'scheduled', availableAt };
       const receipt = await this.dispatcher.dispatch({ outboxId, tenantId: job.tenant_id, operation: effect.type, payload: effect.payload });
       return { outboxId, status: 'sent', receipt };

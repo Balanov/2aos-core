@@ -7,7 +7,7 @@ const invoiceText = 'Счет № 42 от 04.11.2026\nИНН 7707083893\nБез 
 test('HTTP full cycle: analyze → quote → approve → job → artifact → invoice', async (t) => {
   const runtime = fixture(t), api = await startApi(t, runtime);
   assert.equal((await api('GET', '/health/ready', undefined, null)).status, 200);
-  assert.equal((await api('GET', '/v1/catalog/public', undefined, null)).data.agents.length, 26);
+  assert.equal((await api('GET', '/v1/catalog/public', undefined, null)).data.agents.length, 28);
   assert.equal((await api('GET', '/v1/me', undefined, null)).status, 401);
   const analysis = await api('POST', '/v1/director/analyze', { observations: [{ processCode: 'invoice-manual', evidence: { source: 'erp', observedAt: '2026-11-01' }, monthlyCostMinor: 18500000, errorRate: 0.03 }] });
   assert.equal(analysis.status, 200);

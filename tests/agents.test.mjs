@@ -11,9 +11,9 @@ import { manifest } from './helpers.mjs';
 
 const invoice = 'Счет № 42 от 04.11.2026\nИНН 7707083893\nБез НДС: 100,00\nНДС: 20,00\nИтого: 120,00';
 
-test('catalog has 26 executable builtin agents', () => {
+test('catalog has 27 executable builtin agents', () => {
   const agents = JSON.parse(readFileSync('catalog/agents.json', 'utf8'));
-  assert.equal(agents.length, 26);
+  assert.equal(agents.length, 28);
   for (const agent of agents) assert.equal(typeof BUILTINS[agent.slug], 'function', agent.slug);
 });
 

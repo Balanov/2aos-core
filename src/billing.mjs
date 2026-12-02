@@ -69,8 +69,12 @@ export class Billing {
     require(agent && agent.status === 'active', 404, 'agent_not_found', 'Catalog agent not found');
     if (!skipCatalogDigest) require(catalogDigest === digest(agent), 409, 'quote_stale', 'Catalog changed after quote');
     const installationId = id('installation'), time = nowIso();
-    const trialEnds = trialDays > 0 ? new Date(Date.now() + trialDays * 86_400_000).toISOString() : null;
-    this.store.run(`INSERT INTO installations(id,tenant_id,agent_slug,version,status,config_json,price_json,installed_by,trial_ends_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(tenant_id,agent_slug) DO UPDATE SET version=excluded.version,status=excluded.status,price_json=excluded.price_json,trial_ends_at=excluded.trial_ends_at,disabled_at=NULL`, installationId, tenantId, agentSlug, agent.version, trialDays > 0 ? 'trial' : 'active', canonicalJson({ packageSlug }), canonicalJson(price), actor, trialEnds, time);
+    /* Бесплатный агент (0 ₽) не может истечь: CRM считает его активным навсегда,
+       поэтому и локально он ставится как active без пробного срока. */
+    const free = price.monthlyMinor === 0 && !(price.unit && price.unit.priceMinor > 0);
+    const useTrial = !free && trialDays > 0;
+    const trialEnds = useTrial ? new Date(Date.now() + trialDays * 86_400_000).toISOString() : null;
+    this.store.run(`INSERT INTO installations(id,tenant_id,agent_slug,version,status,config_json,price_json,installed_by,trial_ends_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(tenant_id,agent_slug) DO UPDATE SET version=excluded.version,status=excluded.status,price_json=excluded.price_json,trial_ends_at=excluded.trial_ends_at,disabled_at=NULL`, installationId, tenantId, agentSlug, agent.version, useTrial ? 'trial' : 'active', canonicalJson({ packageSlug }), canonicalJson(price), actor, trialEnds, time);
     const saved = this.store.get('SELECT * FROM installations WHERE tenant_id=? AND agent_slug=?', tenantId, agentSlug);
     this.store.audit({ tenantId, actor, action: 'agent.installed', entityType: 'installation', entityId: saved.id, payload: { agentSlug, version: agent.version, packageSlug, trialEnds } });
     return { installationId: saved.id, agentSlug, version: agent.version, status: saved.status, trialEndsAt: saved.trial_ends_at, price };

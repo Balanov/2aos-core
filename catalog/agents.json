@@ -1,5 +1,39 @@
 [
   {
+    "slug": "director",
+    "schemaVersion": "2aos.agent/v1",
+    "name": "ИИ-директор",
+    "cluster": "Начните бесплатно",
+    "description": [
+      "Аудит компании и рынка: конкуренты, клиенты, отзывы и свежие сигналы — с источниками",
+      "Разбор бизнес-процессов и одно конкретное действие: метрика и условие остановки",
+      "Работает локально на вашем компьютере, без API-ключей и без пробного периода"
+    ],
+    "status": "active",
+    "runtime": {
+      "kind": "builtin",
+      "handler": "director"
+    },
+    "pricing": {
+      "currency": "RUB",
+      "monthlyMinor": 0,
+      "setupMinor": 0,
+      "unit": null
+    },
+    "launchDays": 0,
+    "hardware": "CPU: 2 ядра (i3 / Ryzen 3)\nGPU: — ",
+    "advertised": {
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.290Z"
+    },
+    "free": true,
+    "url": "https://baiagent.ru/free",
+    "source": "BAIagent free tier (baiagent.ru/free)"
+  },
+  {
     "slug": "chat-voice",
     "schemaVersion": "2aos.agent/v1",
     "name": "ИИ‑Чатбот / Голосовой бот",
@@ -23,11 +57,11 @@
     "launchDays": 7,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 50 диалогов/мин",
-      "replacesOrAugments": "3 оператора колл‑центра / консультанта",
-      "claimedMonthlyFotMinor": 18000000,
-      "claimedMonthlySavingMinor": 23436000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.293Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -56,11 +90,11 @@
     "launchDays": 5,
     "hardware": "CPU: 2 ядра (i3 / Ryzen 3)\nGPU: — ",
     "advertised": {
-      "throughput": "от 100 отзывов/мин",
-      "replacesOrAugments": "2 специалиста по работе с отзывами",
-      "claimedMonthlyFotMinor": 12000000,
-      "claimedMonthlySavingMinor": 15624000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 4,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.294Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -88,11 +122,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 50 заявок/мин",
-      "replacesOrAugments": "3 специалиста по скорингу",
-      "claimedMonthlyFotMinor": 27000000,
-      "claimedMonthlySavingMinor": 35154000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.295Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -120,11 +154,11 @@
     "launchDays": 7,
     "hardware": "CPU: 8 ядер (i7 / Ryzen 7)\nGPU: RTX 3060 12GB ",
     "advertised": {
-      "throughput": "от 30 постов/час (текст) + от 10 изображений/час",
-      "replacesOrAugments": "3 копирайтера / дизайнера",
-      "claimedMonthlyFotMinor": 30000000,
-      "claimedMonthlySavingMinor": 39060000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.296Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -153,11 +187,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 1000 маршрутов/час",
-      "replacesOrAugments": "2 диспетчера",
-      "claimedMonthlyFotMinor": 20000000,
-      "claimedMonthlySavingMinor": 26040000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 4,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.297Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -185,11 +219,11 @@
     "launchDays": 14,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 300 документов/мин",
-      "replacesOrAugments": "5 операторов ввода данных / архивариусов",
-      "claimedMonthlyFotMinor": 33500000,
-      "claimedMonthlySavingMinor": 43617000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.299Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -217,11 +251,11 @@
     "launchDays": 7,
     "hardware": "CPU: 2 ядра (i3 / Ryzen 3)\nGPU: — ",
     "advertised": {
-      "throughput": "от 100 операций/мин",
-      "replacesOrAugments": "3 оператора 1С / делопроизводителя",
-      "claimedMonthlyFotMinor": 20000000,
-      "claimedMonthlySavingMinor": 26040000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.300Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -249,11 +283,11 @@
     "launchDays": 10,
     "hardware": "CPU: 8 ядер (i7/Ryzen 7)\nGPU: RTX 3060 12GB (от 35 000 ₽) ",
     "advertised": {
-      "throughput": "от 500 запросов/мин",
-      "replacesOrAugments": "2 специалиста внутренней поддержки",
-      "claimedMonthlyFotMinor": 16000000,
-      "claimedMonthlySavingMinor": 20832000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.302Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -281,11 +315,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 50 выписок/мин",
-      "replacesOrAugments": "3 бухгалтера первичной документации",
-      "claimedMonthlyFotMinor": 21000000,
-      "claimedMonthlySavingMinor": 27342000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:40:50.303Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -313,11 +347,11 @@
     "launchDays": 5,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 200 страниц/мин",
-      "replacesOrAugments": "2 переводчика",
-      "claimedMonthlyFotMinor": 14000000,
-      "claimedMonthlySavingMinor": 18228000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:00.424Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -345,11 +379,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 50 прогнозов/час",
-      "replacesOrAugments": "2 аналитика / категорийных менеджера",
-      "claimedMonthlyFotMinor": 20000000,
-      "claimedMonthlySavingMinor": 26040000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:00.425Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -377,11 +411,11 @@
     "launchDays": 7,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 20 отчётов/час",
-      "replacesOrAugments": "2 аналитика / менеджера по отчётности",
-      "claimedMonthlyFotMinor": 20000000,
-      "claimedMonthlySavingMinor": 26040000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:00.437Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -409,11 +443,17 @@
     "launchDays": 14,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 10 000 событий/мин",
-      "replacesOrAugments": "3 специалиста службы безопасности",
-      "claimedMonthlyFotMinor": 28000000,
-      "claimedMonthlySavingMinor": 36456000,
-      "verified": false
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        {
+          "type": "siem.collect",
+          "integration": "siem",
+          "note": "Для непрерывного потока нужен источник событий SIEM; агент обрабатывает переданный пакет."
+        }
+      ],
+      "checkedAt": "2026-11-29T15:41:00.438Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -441,11 +481,18 @@
     "launchDays": 14,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 500 транзакций/мин",
-      "replacesOrAugments": "2 риск‑менеджера",
-      "claimedMonthlyFotMinor": 50000000,
-      "claimedMonthlySavingMinor": 63610000,
-      "verified": false
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        {
+          "type": "registry.check",
+          "integration": "registry",
+          "inns": [],
+          "note": "Связи, суды и долги берутся из внешнего реестра: передайте его данные в input.registry/array counterparty."
+        }
+      ],
+      "checkedAt": "2026-11-29T15:41:00.439Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -473,11 +520,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 5000 сообщений/мин",
-      "replacesOrAugments": "2 специалиста по комплаенс",
-      "claimedMonthlyFotMinor": 20000000,
-      "claimedMonthlySavingMinor": 26040000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:00.439Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -505,11 +552,11 @@
     "launchDays": 7,
     "hardware": "CPU: 16 ядер (i9 / Ryzen 9)\nGPU: RTX 4070 16GB",
     "advertised": {
-      "throughput": "от 10 000 постов/мин",
-      "replacesOrAugments": "4 модератора",
-      "claimedMonthlyFotMinor": 20000000,
-      "claimedMonthlySavingMinor": 26040000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:00.440Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -537,11 +584,11 @@
     "launchDays": 20,
     "hardware": "CPU: 8 ядер (i7 / Ryzen 7)\nGPU: RTX 3060 12GB ",
     "advertised": {
-      "throughput": "от 1000 единиц/мин",
-      "replacesOrAugments": "3 контролёра ОТК",
-      "claimedMonthlyFotMinor": 30000000,
-      "claimedMonthlySavingMinor": 39060000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:07.063Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -569,11 +616,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 100 маршрутов/мин",
-      "replacesOrAugments": "2 логиста",
-      "claimedMonthlyFotMinor": 25000000,
-      "claimedMonthlySavingMinor": 32550000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:07.064Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -601,11 +648,17 @@
     "launchDays": 20,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 10 000 показаний/мин",
-      "replacesOrAugments": "2 сервисных инженера",
-      "claimedMonthlyFotMinor": 40000000,
-      "claimedMonthlySavingMinor": 52080000,
-      "verified": false
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        {
+          "type": "sensor.stream",
+          "integration": "iot",
+          "note": "Для прогноза в реальном времени нужен поток показаний датчиков; агент обрабатывает переданные данные."
+        }
+      ],
+      "checkedAt": "2026-11-29T15:41:07.064Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -633,11 +686,13 @@
     "launchDays": 20,
     "hardware": "CPU: 16 ядер (i9 / Ryzen 9)\nGPU: RTX 4070 16GB",
     "advertised": {
-      "throughput": "от 1000 кадров/мин",
-      "replacesOrAugments": "2 прораба / инженера ПТО",
-      "claimedMonthlyFotMinor": 40000000,
-      "claimedMonthlySavingMinor": 52080000,
-      "verified": false
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        "bim:measurement"
+      ],
+      "checkedAt": "2026-11-29T15:41:09.293Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -665,11 +720,13 @@
     "launchDays": 10,
     "hardware": "CPU: 16 ядер (i9 / Ryzen 9)\nGPU: RTX 4070 16GB",
     "advertised": {
-      "throughput": "от 100 резюме/мин",
-      "replacesOrAugments": "2 рекрутера",
-      "claimedMonthlyFotMinor": 16000000,
-      "claimedMonthlySavingMinor": 20832000,
-      "verified": false
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        "onboarding_data"
+      ],
+      "checkedAt": "2026-11-29T15:41:09.294Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -697,11 +754,11 @@
     "launchDays": 7,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 50 проверок/мин",
-      "replacesOrAugments": "2 преподавателя / методиста",
-      "claimedMonthlyFotMinor": 16000000,
-      "claimedMonthlySavingMinor": 20832000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:09.294Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -729,11 +786,11 @@
     "launchDays": 10,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 100 карт/мин",
-      "replacesOrAugments": "3 администратора / регистратора",
-      "claimedMonthlyFotMinor": 18000000,
-      "claimedMonthlySavingMinor": 23436000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:09.295Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -761,11 +818,11 @@
     "launchDays": 7,
     "hardware": "CPU: 4 ядра (i5 / Ryzen 5)\nGPU: — ",
     "advertised": {
-      "throughput": "от 50 договоров/мин",
-      "replacesOrAugments": "2 юриста ",
-      "claimedMonthlyFotMinor": 24000000,
-      "claimedMonthlySavingMinor": 31248000,
-      "verified": false
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-11-29T15:41:09.295Z"
     },
     "source": "BAIagent-B2B-price.xlsx (public, observed 2026-11-04)"
   },
@@ -826,5 +883,40 @@
       "verified": false
     },
     "source": "2aos.ru/razrabotchik (observed 2026-11-04)"
+  },
+  {
+    "slug": "youtube-comments",
+    "schemaVersion": "2aos.agent/v1",
+    "name": "Ответы на комментарии YouTube и передача лидов",
+    "cluster": "Клиентский сервис и продажи",
+    "description": [
+      "Отвечает на комментарии в первые часы после публикации ролика",
+      "Находит лиды по вопросам о цене и наличии и передаёт менеджеру",
+      "Модерация спама, черновики на согласование, отчёт за день"
+    ],
+    "status": "active",
+    "runtime": {
+      "kind": "builtin",
+      "handler": "youtube-comments"
+    },
+    "pricing": {
+      "currency": "RUB",
+      "monthlyMinor": 0,
+      "setupMinor": 0,
+      "unit": null
+    },
+    "launchDays": 1,
+    "hardware": "CPU: 2 ядра\nGPU: — \nОЗУ: 8 ГБ (вместе с локальной моделью)",
+    "advertised": {
+      "verified": false,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [
+        "youtube",
+        "telegram"
+      ],
+      "checkedAt": "2026-12-02T10:00:00.000Z"
+    },
+    "source": "ТЗ БАИ-2026-0008, локальная версия 1.0"
   }
 ]

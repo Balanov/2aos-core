@@ -1,0 +1,950 @@
+{
+  "chat-voice": [
+    {
+      "name": "заявка без контакта просит уточнения",
+      "input": {
+        "message": "Хочу записаться на приём 12.03.2026"
+      },
+      "expect": [
+        {
+          "path": "lead.intent",
+          "operator": "equals",
+          "value": "appointment"
+        },
+        {
+          "path": "nextState",
+          "operator": "equals",
+          "value": "collect_contact"
+        },
+        {
+          "path": "reply",
+          "operator": "not_empty"
+        }
+      ]
+    },
+    {
+      "name": "передача оператору",
+      "input": {
+        "message": "Прошу перевести на оператора, есть жалоба на сервис"
+      },
+      "expect": [
+        {
+          "path": "handoff",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "path": "nextState",
+          "operator": "equals",
+          "value": "human_handoff"
+        }
+      ]
+    },
+    {
+      "name": "заказ с телефоном квалифицируется",
+      "input": {
+        "message": "Хочу заказать 10 единиц, телефон +7 916 123-45-67"
+      },
+      "expect": [
+        {
+          "path": "lead.intent",
+          "operator": "equals",
+          "value": "order"
+        },
+        {
+          "path": "lead.contact",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "reputation": [
+    {
+      "name": "негативный отзыв получает ответ",
+      "input": {
+        "reviews": [
+          {
+            "text": "Доставка опоздала, сервис ужасный, ждём вторую неделю"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "reviews.0.tone.label",
+          "operator": "equals",
+          "value": "negative"
+        },
+        {
+          "path": "reviews.0.responseDraft",
+          "operator": "not_empty"
+        },
+        {
+          "path": "summary.total",
+          "operator": "equals",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "позитивный отзыв",
+      "input": {
+        "reviews": [
+          {
+            "text": "Отличный сервис, быстро и качественно, спасибо"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "reviews.0.tone.label",
+          "operator": "equals",
+          "value": "positive"
+        }
+      ]
+    }
+  ],
+  "application-scoring": [
+    {
+      "name": "заявка с доходом оценивается",
+      "input": {
+        "inn": "7707083893",
+        "registry": {
+          "bankruptcy": false,
+          "disqualified": false,
+          "taxDebtMinor": 0,
+          "enforcementCount": 0,
+          "activeLawsuitsCount": 0
+        },
+        "financials": {
+          "incomeMonthlyMinor": 15000000,
+          "existingDebtMinor": 2000000
+        }
+      },
+      "expect": [
+        {
+          "path": "inn",
+          "operator": "equals",
+          "value": "7707083893"
+        },
+        {
+          "path": "decision",
+          "operator": "not_empty"
+        },
+        {
+          "path": "score",
+          "operator": "exists"
+        }
+      ]
+    }
+  ],
+  "content-generation": [
+    {
+      "name": "пост генерируется по шаблону",
+      "input": {
+        "topic": "ремонт квартир",
+        "channels": [
+          "telegram"
+        ],
+        "template": "Акция: {topic}. Записывайтесь."
+      },
+      "expect": [
+        {
+          "path": "items",
+          "operator": "not_empty"
+        },
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "draft"
+        }
+      ]
+    }
+  ],
+  "invoice-ocr": [
+    {
+      "name": "реквизиты счёта распознаются",
+      "input": {
+        "text": "Счет № 42 от 04.11.2026\nИНН 7707083893\nБез НДС: 100,00\nНДС: 20,00\nИтого: 120,00"
+      },
+      "expect": [
+        {
+          "path": "fields.totalMinor",
+          "operator": "equals",
+          "value": 12000
+        },
+        {
+          "path": "contentDigest",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "accounting": [
+    {
+      "name": "дубликаты операций находятся",
+      "input": {
+        "transactions": [
+          {
+            "date": "2026-11-01",
+            "amountMinor": 1000000,
+            "counterparty": "ООО Ромашка",
+            "purpose": "оплата"
+          },
+          {
+            "date": "2026-11-01",
+            "amountMinor": 1000000,
+            "counterparty": "ООО Ромашка",
+            "purpose": "оплата"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "count",
+          "operator": "equals",
+          "value": 2
+        },
+        {
+          "path": "duplicates",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "rpa": [
+    {
+      "name": "строки сопоставляются по ключу",
+      "input": {
+        "left": [
+          {
+            "id": "1",
+            "name": "Ромашка"
+          },
+          {
+            "id": "2",
+            "name": "Ромашка-2"
+          }
+        ],
+        "right": [
+          {
+            "id": "1",
+            "name": "Ромашка"
+          }
+        ],
+        "key": "id"
+      },
+      "expect": [
+        {
+          "path": "matched",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "path": "missingRight",
+          "operator": "not_empty"
+        },
+        {
+          "path": "balancesEqual",
+          "operator": "equals",
+          "value": false
+        }
+      ]
+    }
+  ],
+  "knowledge-rag": [
+    {
+      "name": "вопрос без документов не выдумывает ответ",
+      "input": {
+        "query": "Какой регламент?"
+      },
+      "expect": [
+        {
+          "path": "answer",
+          "operator": "exists"
+        }
+      ]
+    }
+  ],
+  "forecasting": [
+    {
+      "name": "прогноз строится по истории",
+      "input": {
+        "values": [
+          100,
+          120,
+          140,
+          160,
+          180,
+          200,
+          220,
+          240
+        ],
+        "horizon": 7
+      },
+      "expect": [
+        {
+          "path": "forecast",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "security": [
+    {
+      "name": "подозрительная активность обнаруживается",
+      "input": {
+        "events": [
+          {
+            "actor": "user-1",
+            "hour": 23,
+            "failedLogins": 6,
+            "downloadsBytes": 900000000
+          },
+          {
+            "actor": "user-1",
+            "hour": 2,
+            "failedLogins": 7,
+            "downloadsBytes": 1200000000
+          }
+        ],
+        "baselines": {
+          "user-1": {
+            "workHours": [
+              9,
+              18
+            ],
+            "maxFailedLogins": 5
+          }
+        },
+        "quarantine": false
+      },
+      "expect": [
+        {
+          "path": "incidents",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "moderation": [
+    {
+      "name": "токсичный пост отклоняется",
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "text": "Ты идиот, кто это написал"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "items",
+          "operator": "not_empty"
+        },
+        {
+          "path": "summary.total",
+          "operator": "equals",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "driver-logistics": [
+    {
+      "name": "маршрут строится по точкам",
+      "input": {
+        "depot": {
+          "x": 0,
+          "y": 0
+        },
+        "stops": [
+          {
+            "id": "s1",
+            "x": 10,
+            "y": 0,
+            "demand": 5
+          },
+          {
+            "id": "s2",
+            "x": 10,
+            "y": 10,
+            "demand": 3
+          }
+        ],
+        "vehicleCapacity": 10
+      },
+      "expect": [
+        {
+          "path": "stopIds",
+          "operator": "not_empty"
+        },
+        {
+          "path": "feasible",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "reporting": [
+    {
+      "name": "выручка считается по строкам",
+      "input": {
+        "rows": [
+          {
+            "date": "2026-11-01",
+            "revenue": 100000,
+            "quantity": 2
+          }
+        ],
+        "revenueKey": "revenue",
+        "quantityKey": "quantity",
+        "period": "2026-11"
+      },
+      "expect": [
+        {
+          "path": "totalRevenueMinor",
+          "operator": "equals",
+          "value": 100000
+        },
+        {
+          "path": "totalQuantity",
+          "operator": "equals",
+          "value": 2
+        }
+      ]
+    }
+  ],
+  "compliance": [
+    {
+      "name": "нарушение регламента найдено",
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "text": "Переведите оплату на карту, без договора",
+            "observedAt": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "policies": [
+          {
+            "name": "Оплата только по договору",
+            "forbidden": [
+              "переведите оплату"
+            ],
+            "required": [
+              "договор"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "checked",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "path": "violations",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "recruiting": [
+    {
+      "name": "резюме ранжируются по навыкам",
+      "input": {
+        "requirements": [
+          {
+            "skill": "продажи",
+            "weight": 2
+          },
+          {
+            "skill": "CRM",
+            "weight": 1
+          }
+        ],
+        "resumes": [
+          {
+            "text": "Опыт продаж 5 лет, работа в CRM, B2B"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "candidates",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "tutoring": [
+    {
+      "name": "ответ оценивается по рубрике",
+      "input": {
+        "rubric": [
+          {
+            "name": "пример",
+            "keywords": [
+              "фото"
+            ],
+            "points": 2,
+            "maxPoints": 2
+          }
+        ],
+        "answers": [
+          {
+            "learnerId": "l1",
+            "text": "Фото и видео делают контент понятнее"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "draft_feedback"
+        }
+      ]
+    }
+  ],
+  "clinic": [
+    {
+      "name": "запись пациента подбирается по слоту",
+      "input": {
+        "request": "Хочу записаться на приём к врачу",
+        "slots": [
+          {
+            "specialty": "терапевт",
+            "startAt": "2026-11-15T09:00:00Z",
+            "available": true
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "triage",
+          "operator": "equals",
+          "value": "administrative"
+        },
+        {
+          "path": "selectedSlot",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "legal": [
+    {
+      "name": "договор разбирается на риски",
+      "input": {
+        "text": "Исполнитель вправе в одностороннем порядке изменить стоимость услуг, а также несёт полную ответственность за все убытки, включая упущенную выгоду."
+      },
+      "expect": [
+        {
+          "path": "findings",
+          "operator": "not_empty"
+        },
+        {
+          "path": "humanReviewRequired",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "financial-monitoring": [
+    {
+      "name": "контрагент проверяется по ИНН",
+      "input": {
+        "inn": "7707083893",
+        "transactions": [
+          {
+            "id": "t1",
+            "amountMinor": 5000000,
+            "counterparty": "ООО Ромашка"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "inn",
+          "operator": "equals",
+          "value": "7707083893"
+        }
+      ]
+    }
+  ],
+  "vision-quality": [
+    {
+      "name": "брак на конвейере обнаруживается",
+      "input": {
+        "images": [
+          "iVBORw0KGgoAAAANSUhEUgAAAMAAAACACAIAAADS5vE8AAABO0lEQVR42u3doQ3AIBBAUSapZMbK6iboDtANuhQJojMwACgSBOElf4K7505cyOWXhgtGIIAEkAASQBJAAkgACSAJIAEkgASQBJAAEkACSAJIAAkgASSAJIAEkAASQBJAAkgACSAJIAEkgASQBJAAEkACSABJAAkgLQgoPa80HEACSAAJIAEkASSABNCuffGYF0AAASSAAAIIIIAAAgggAWTrAG0G6LzuNoAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggg13jXeIAAAkgAAQQQQAABBBBAAkgAASSABJAAkgASQAJIAEk9QP7NyLsnASSABJAEkAASQAJIAkgACSABJAEkgASQAJIAEkACSAAJIAkgASSABJAEkAASQAJIAkgACSABJAEkgASQABJAEkACSOtVAbzaBOOjJ3MuAAAAAElFTkSuQmCC"
+        ],
+        "defectTaxonomy": [
+          "пятно",
+          "царапина",
+          "вмятина",
+          "загрязнение"
+        ],
+        "reference": null
+      },
+      "expect": [
+        {
+          "path": "summary",
+          "operator": "not_empty"
+        },
+        {
+          "path": "findings",
+          "operator": "exists"
+        },
+        {
+          "path": "humanVerificationRequired",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "path": "physicalCompletionVerified",
+          "operator": "equals",
+          "value": false
+        }
+      ],
+      "requiresModel": true
+    }
+  ],
+  "predictive-maintenance": [
+    {
+      "name": "прогноз поломки по датчикам",
+      "input": {
+        "assets": [
+          {
+            "id": "a1",
+            "readings": [
+              {
+                "at": "2026-11-01T00:00:00Z",
+                "value": 2.1
+              },
+              {
+                "at": "2026-11-02T00:00:00Z",
+                "value": 2.3
+              },
+              {
+                "at": "2026-11-03T00:00:00Z",
+                "value": 2
+              },
+              {
+                "at": "2026-11-04T00:00:00Z",
+                "value": 2.4
+              },
+              {
+                "at": "2026-11-05T00:00:00Z",
+                "value": 2.2
+              },
+              {
+                "at": "2026-11-06T00:00:00Z",
+                "value": 2.5
+              },
+              {
+                "at": "2026-11-07T00:00:00Z",
+                "value": 2.3
+              },
+              {
+                "at": "2026-11-08T00:00:00Z",
+                "value": 9.9
+              }
+            ]
+          }
+        ],
+        "horizonDays": 7
+      },
+      "expect": [
+        {
+          "path": "assets",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "warehouse": [
+    {
+      "name": "остатки и заявки на закупку считаются",
+      "input": {
+        "items": [
+          {
+            "sku": "s-1",
+            "onHand": 2,
+            "dailyConsumption": 1,
+            "leadTimeDays": 3
+          }
+        ],
+        "consumption": [
+          {
+            "sku": "s-1",
+            "quantity": 5,
+            "date": "2026-11-01"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "items",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "email-marketing": [
+    {
+      "name": "рассылка отбирает разрешённых",
+      "input": {
+        "contacts": [
+          {
+            "email": "client@example.ru",
+            "consentAt": "2026-11-01T00:00:00Z"
+          },
+          {
+            "email": "optout@example.ru",
+            "consentAt": "2026-11-01T00:00:00Z",
+            "optedOutAt": "2026-11-02T00:00:00Z"
+          }
+        ],
+        "template": "Здравствуйте! Новое предложение.",
+        "subject": "Новое предложение"
+      },
+      "expect": [
+        {
+          "path": "selected",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "path": "excluded",
+          "operator": "equals",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "presentation": [
+    {
+      "name": "презентация собирается из текста",
+      "input": {
+        "title": "Внедрение ИИ-агентов",
+        "text": "Проблема\nРучной ввод документов\n\nРешение\nИИ-агент на автомате"
+      },
+      "expect": [
+        {
+          "path": "slideCount",
+          "operator": "greater_than",
+          "value": 0
+        },
+        {
+          "path": "title",
+          "operator": "equals",
+          "value": "Внедрение ИИ-агентов"
+        }
+      ]
+    }
+  ],
+  "construction-bim": [
+    {
+      "name": "фото площадки сверяется с BIM",
+      "input": {
+        "images": [
+          "iVBORw0KGgoAAAANSUhEUgAAAMAAAACACAIAAADS5vE8AAABXUlEQVR42u3SQQkAIAAEQZMZwyhmMpERfIkZLOBD/KgwsAGOY8LoTTouuEAACSABJIAkgASQABJAEkACSAAJIAkgASSABJAEkAASQAJIAEkACSABJIAkgASQABJAj5VyudVyTy3xVgABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAD9D0jvBJAAEkACSABJAAkgASSAJIAEkAASQBJAAkgACSAJIAEkgASQAJIAEkACSABJe02m3MI09elQFAAAAABJRU5ErkJggg=="
+        ],
+        "bimReference": {
+          "elementId": "e1",
+          "type": "column",
+          "nominalMm": 300
+        },
+        "locationReference": null
+      },
+      "expect": [
+        {
+          "path": "summary",
+          "operator": "not_empty"
+        },
+        {
+          "path": "findings",
+          "operator": "exists"
+        },
+        {
+          "path": "humanVerificationRequired",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "path": "certification",
+          "operator": "equals",
+          "value": null
+        }
+      ],
+      "requiresModel": true
+    }
+  ],
+  "translator": [
+    {
+      "name": "перевод требует локальную модель",
+      "requiresModel": true,
+      "input": {
+        "text": "Запустим чат-бота в Telegram",
+        "targetLanguage": "en"
+      },
+      "expect": [
+        {
+          "path": "translation",
+          "operator": "not_empty"
+        }
+      ]
+    }
+  ],
+  "director": [
+    {
+      "name": "наблюдение по процессу даёт рекомендацию с метрикой",
+      "input": {
+        "observations": [
+          {
+            "processCode": "invoice-manual",
+            "evidence": {
+              "source": "erp",
+              "observedAt": "2026-11-01"
+            },
+            "monthlyCostMinor": 18500000,
+            "manualMinutesPerMonth": 900,
+            "errorRate": 0.03
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "recommendations",
+          "operator": "not_empty"
+        },
+        {
+          "path": "recommendations.0.agentSlug",
+          "operator": "equals",
+          "value": "invoice-ocr"
+        },
+        {
+          "path": "findings.0.pilot.metric",
+          "operator": "equals",
+          "value": "document_error_rate"
+        }
+      ]
+    }
+  ],
+  "youtube-comments": [
+    {
+      "name": "вопрос о цене — лид",
+      "input": {
+        "classifyOnly": true,
+        "text": "Сколько стоит подбор и сопровождение?"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "question_price"
+        },
+        {
+          "path": "isLead",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    },
+    {
+      "name": "вопрос о машине",
+      "input": {
+        "classifyOnly": true,
+        "text": "Какой мотор лучше для города — 1.6 или 2.0?"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "question_service"
+        }
+      ]
+    },
+    {
+      "name": "мнение",
+      "input": {
+        "classifyOnly": true,
+        "text": "Мне кажется, подбор дороже, чем сама машина"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "opinion"
+        }
+      ]
+    },
+    {
+      "name": "похвала",
+      "input": {
+        "classifyOnly": true,
+        "text": "Классное видео, спасибо!"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "praise"
+        }
+      ]
+    },
+    {
+      "name": "критика — владельцу",
+      "input": {
+        "classifyOnly": true,
+        "text": "Цены неадекватные, нифига не возьму"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "criticism"
+        },
+        {
+          "path": "needsHuman",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    },
+    {
+      "name": "спам со ссылками",
+      "input": {
+        "classifyOnly": true,
+        "text": "Заработок быстро: кликни ссылку http://spam.example http://a.example http://b.example"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "spam"
+        }
+      ]
+    },
+    {
+      "name": "оскорбление — спам",
+      "input": {
+        "classifyOnly": true,
+        "text": "Ты идиот, нечего тут умничать"
+      },
+      "expect": [
+        {
+          "path": "type",
+          "operator": "equals",
+          "value": "spam"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,660 @@
+{
+  "schemaVersion": "2aos.agent-inputs/v1",
+  "agents": {
+    "chat-voice": {
+      "label": "ИИ-Чатбот / Голосовой бот",
+      "fields": [
+        {
+          "name": "message",
+          "type": "text",
+          "required": true,
+          "hint": "Реплика клиента"
+        },
+        {
+          "name": "channel",
+          "type": "select",
+          "options": [
+            "whatsapp",
+            "telegram",
+            "site",
+            "phone"
+          ],
+          "hint": "Канал связи"
+        },
+        {
+          "name": "history",
+          "type": "array",
+          "hint": "История диалога: [{role, text, at}]"
+        },
+        {
+          "name": "slots",
+          "type": "array",
+          "hint": "Свободные слоты: [{at, specialist}]"
+        },
+        {
+          "name": "catalog",
+          "type": "array",
+          "hint": "Позиции/услуги: [{id, name, priceMinor, durationMinutes}]"
+        }
+      ]
+    },
+    "reputation": {
+      "label": "ИИ-анализ отзывов",
+      "fields": [
+        {
+          "name": "reviews",
+          "type": "array",
+          "required": true,
+          "hint": "Отзывы: [{text, source, rating, author, date}]"
+        },
+        {
+          "name": "sources",
+          "type": "array",
+          "hint": "Площадки для автосбора: [{source, url}]"
+        },
+        {
+          "name": "crisisThreshold",
+          "type": "number",
+          "hint": "Порог кризиса, доля негатива"
+        }
+      ]
+    },
+    "application-scoring": {
+      "label": "ИИ-скоринг заявок",
+      "fields": [
+        {
+          "name": "application",
+          "type": "object",
+          "required": true,
+          "hint": "Заявка: {inn, revenue, liabilities, purpose, termMonths, documents[]}"
+        },
+        {
+          "name": "registry",
+          "type": "object",
+          "hint": "Данные реестра: {founded, revenue, staff, status}"
+        }
+      ]
+    },
+    "content-generation": {
+      "label": "Генерация контента",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "text",
+          "required": true,
+          "hint": "Тема или товар"
+        },
+        {
+          "name": "channel",
+          "type": "select",
+          "options": [
+            "post",
+            "article",
+            "product",
+            "banner",
+            "email"
+          ],
+          "hint": "Формат"
+        },
+        {
+          "name": "styleProfile",
+          "type": "object",
+          "hint": "Стиль площадки: {voice, tone, emoji, maxLength, cta}"
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "hint": "Сколько единиц"
+        },
+        {
+          "name": "media",
+          "type": "array",
+          "hint": "Баннеры/изображения: [{kind, width, height, text, prompt}]"
+        }
+      ]
+    },
+    "driver-logistics": {
+      "label": "ИИ-помощник водителя",
+      "fields": [
+        {
+          "name": "stops",
+          "type": "array",
+          "required": true,
+          "hint": "Точки: [{id, lat, lon, windowStart, windowEnd, weightKg, serviceMinutes}]"
+        },
+        {
+          "name": "vehicle",
+          "type": "object",
+          "hint": "Автомобиль: {capacityKg, fuelNormLper100km, startFuel}"
+        },
+        {
+          "name": "traffic",
+          "type": "object",
+          "hint": "Пробки: {level, minutesByWindow}"
+        },
+        {
+          "name": "tachograph",
+          "type": "object",
+          "hint": "Режим труда: {drivingMinutes, breaks[], lastRestEnd}"
+        },
+        {
+          "name": "fuelLog",
+          "type": "array",
+          "hint": "Заправки: [{at, liters, amountMinor}]"
+        }
+      ]
+    },
+    "invoice-ocr": {
+      "label": "OCR + IDP",
+      "fields": [
+        {
+          "name": "document",
+          "type": "file",
+          "hint": "Фото или PDF счёта"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "hint": "Текст счёта"
+        },
+        {
+          "name": "ledger",
+          "type": "array",
+          "hint": "Заказ/отгрузка/оплата для сверки: [{date, sumMinor, doc}]"
+        }
+      ]
+    },
+    "rpa": {
+      "label": "RPA + ИИ",
+      "fields": [
+        {
+          "name": "left",
+          "type": "array",
+          "required": true,
+          "hint": "Источник: [{key, ...fields}]"
+        },
+        {
+          "name": "right",
+          "type": "array",
+          "hint": "Приёмник: [{key, ...fields}]"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "required": true,
+          "hint": "Ключ сопоставления"
+        },
+        {
+          "name": "target",
+          "type": "select",
+          "options": [
+            "crm",
+            "erp",
+            "bank"
+          ],
+          "hint": "Куда переносим"
+        },
+        {
+          "name": "paymentDraft",
+          "type": "object",
+          "hint": "Поручение: {amountMinor, account, beneficiary}"
+        },
+        {
+          "name": "trigger",
+          "type": "object",
+          "hint": "Событие-триггер: {type, payload}"
+        }
+      ]
+    },
+    "knowledge-rag": {
+      "label": "Интеллектуальный поиск и RAG",
+      "fields": [
+        {
+          "name": "query",
+          "type": "text",
+          "hint": "Вопрос"
+        },
+        {
+          "name": "ingest",
+          "type": "object",
+          "hint": "Загрузка: {title, sourceUri, text}"
+        }
+      ]
+    },
+    "accounting": {
+      "label": "ИИ-ассистент для бухгалтерии",
+      "fields": [
+        {
+          "name": "transactions",
+          "type": "array",
+          "required": true,
+          "hint": "Операции: [{date, amountMinor, counterparty, purpose, debitAccount, creditAccount}]"
+        },
+        {
+          "name": "policy",
+          "type": "object",
+          "hint": "Учётная политика: {suspiciousLimitMinor, duplicatesWindowDays}"
+        }
+      ]
+    },
+    "translator": {
+      "label": "ИИ-переводчик и локализация",
+      "fields": [
+        {
+          "name": "text",
+          "type": "text",
+          "required": true,
+          "hint": "Текст"
+        },
+        {
+          "name": "targetLanguage",
+          "type": "text",
+          "required": true,
+          "hint": "Язык перевода"
+        },
+        {
+          "name": "sourceLanguage",
+          "type": "text",
+          "hint": "Исходный язык"
+        },
+        {
+          "name": "glossary",
+          "type": "object",
+          "hint": "Глоссарий терминов"
+        },
+        {
+          "name": "uiStrings",
+          "type": "array",
+          "hint": "Интерфейс для локализации: [{key, text}]"
+        },
+        {
+          "name": "project",
+          "type": "object",
+          "hint": "CI/CD-контекст: {repo, branch, files[]}"
+        }
+      ]
+    },
+    "forecasting": {
+      "label": "Прогнозная аналитика",
+      "fields": [
+        {
+          "name": "series",
+          "type": "array",
+          "required": true,
+          "hint": "История: [{date, value, sku}]"
+        },
+        {
+          "name": "horizon",
+          "type": "number",
+          "hint": "Горизонт прогноза, дней"
+        },
+        {
+          "name": "seasonal",
+          "type": "boolean",
+          "hint": "Учитывать сезонность"
+        },
+        {
+          "name": "stock",
+          "type": "array",
+          "hint": "Остатки и поставщики: [{sku, onHand, supplier, leadTimeDays, priceMinor}]"
+        }
+      ]
+    },
+    "reporting": {
+      "label": "AI-генерация отчётности",
+      "fields": [
+        {
+          "name": "rows",
+          "type": "array",
+          "hint": "Строки отчёта: [{metric, value, period}]"
+        },
+        {
+          "name": "period",
+          "type": "text",
+          "hint": "Период"
+        },
+        {
+          "name": "question",
+          "type": "text",
+          "hint": "Вопрос руководителя"
+        },
+        {
+          "name": "voice",
+          "type": "boolean",
+          "hint": "Текст для озвучки"
+        },
+        {
+          "name": "schedule",
+          "type": "object",
+          "hint": "Авторассылка: {recipients[], cron}"
+        }
+      ]
+    },
+    "security": {
+      "label": "ИИ-Безопасность",
+      "fields": [
+        {
+          "name": "events",
+          "type": "array",
+          "required": true,
+          "hint": "События: [{type, user, deviceId, ip, bytes, at, ok}]"
+        },
+        {
+          "name": "baseline",
+          "type": "object",
+          "hint": "Базовый профиль: {knownDevices[], workHours, maxBytes}"
+        }
+      ]
+    },
+    "financial-monitoring": {
+      "label": "Финансовый мониторинг",
+      "fields": [
+        {
+          "name": "transactions",
+          "type": "array",
+          "required": true,
+          "hint": "Операции: [{date, amountMinor, counterpartyInn, counterparty, purpose}]"
+        },
+        {
+          "name": "counterparties",
+          "type": "array",
+          "hint": "Контрагенты: [{inn, name, founded, revenue, staff, directorInn}]"
+        },
+        {
+          "name": "cfo",
+          "type": "object",
+          "hint": "Кому уведомлять: {email}"
+        }
+      ]
+    },
+    "compliance": {
+      "label": "ИИ-контроль регламентов",
+      "fields": [
+        {
+          "name": "messages",
+          "type": "array",
+          "hint": "Переписка: [{from, to, at, text}]"
+        },
+        {
+          "name": "calls",
+          "type": "array",
+          "hint": "Звонки: [{at, transcript}]"
+        },
+        {
+          "name": "documents",
+          "type": "array",
+          "hint": "Документы: [{name, text}]"
+        },
+        {
+          "name": "policy",
+          "type": "object",
+          "hint": "Регламент: {forbidden[], required[], leakMarkers[]}"
+        }
+      ]
+    },
+    "moderation": {
+      "label": "ИИ-модерация",
+      "fields": [
+        {
+          "name": "items",
+          "type": "array",
+          "required": true,
+          "hint": "Единицы: [{id, text, image, video, url, author}]"
+        },
+        {
+          "name": "policy",
+          "type": "object",
+          "hint": "Политика: {forbidden[], blockedCategories[]}"
+        }
+      ]
+    },
+    "vision-quality": {
+      "label": "Визуальный контроль качества",
+      "fields": [
+        {
+          "name": "image",
+          "type": "image",
+          "hint": "Кадр с конвейера"
+        },
+        {
+          "name": "batch",
+          "type": "array",
+          "hint": "Серия кадров: [{image, at, line}]"
+        },
+        {
+          "name": "defects",
+          "type": "array",
+          "hint": "Справочник дефектов: [{code, name}]"
+        },
+        {
+          "name": "line",
+          "type": "text",
+          "hint": "Линия производства"
+        }
+      ]
+    },
+    "warehouse": {
+      "label": "Управление складом",
+      "fields": [
+        {
+          "name": "items",
+          "type": "array",
+          "required": true,
+          "hint": "Номенклатура: [{sku, name, size, weight, velocity, abc}]"
+        },
+        {
+          "name": "demand",
+          "type": "array",
+          "hint": "Продажи: [{sku, qty, date}]"
+        },
+        {
+          "name": "pickOrders",
+          "type": "array",
+          "hint": "Заказы на сборку: [{orderId, lines:[{sku, qty}]}]"
+        },
+        {
+          "name": "zones",
+          "type": "array",
+          "hint": "Зоны склада: [{id, distance, heightLimit}]"
+        }
+      ]
+    },
+    "predictive-maintenance": {
+      "label": "Предиктивное обслуживание",
+      "fields": [
+        {
+          "name": "readings",
+          "type": "array",
+          "required": true,
+          "hint": "Показания: [{assetId, at, value}]"
+        },
+        {
+          "name": "assets",
+          "type": "array",
+          "hint": "Активы: [{assetId, name, criticality, threshold, baseline}]"
+        },
+        {
+          "name": "history",
+          "type": "array",
+          "hint": "История отказов: [{assetId, at, kind}]"
+        }
+      ]
+    },
+    "construction-bim": {
+      "label": "ИИ-контроль строительства и BIM",
+      "fields": [
+        {
+          "name": "image",
+          "type": "image",
+          "hint": "Фото с площадки"
+        },
+        {
+          "name": "video",
+          "type": "text",
+          "hint": "Ссылка или кадры видео"
+        },
+        {
+          "name": "bimReference",
+          "type": "object",
+          "hint": "Элемент BIM: {elementId, type, nominalMm, toleranceMm}"
+        },
+        {
+          "name": "safety",
+          "type": "object",
+          "hint": "Нормы ТБ: {forbidden[], zones[]}"
+        }
+      ]
+    },
+    "recruiting": {
+      "label": "ИИ-рекрутинг и оценка персонала",
+      "fields": [
+        {
+          "name": "resumes",
+          "type": "array",
+          "required": true,
+          "hint": "Резюме: [{id, text, skills}]"
+        },
+        {
+          "name": "vacancy",
+          "type": "object",
+          "required": true,
+          "hint": "Вакансия: {title, skills[], seniority, mustHave[]}"
+        },
+        {
+          "name": "interview",
+          "type": "object",
+          "hint": "Интервью: {transcript, answers[]}"
+        },
+        {
+          "name": "onboarding",
+          "type": "object",
+          "hint": "Онбординг: {role, startAt, docs[], questions[]}"
+        }
+      ]
+    },
+    "tutoring": {
+      "label": "Персонализированное обучение и ИИ-тьютор",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "text",
+          "required": true,
+          "hint": "Тема"
+        },
+        {
+          "name": "level",
+          "type": "select",
+          "options": [
+            "basic",
+            "middle",
+            "advanced"
+          ],
+          "hint": "Уровень"
+        },
+        {
+          "name": "material",
+          "type": "text",
+          "hint": "Материал/конспект"
+        },
+        {
+          "name": "answers",
+          "type": "array",
+          "hint": "Ответы ученика: [{question, answer}]"
+        },
+        {
+          "name": "essay",
+          "type": "text",
+          "hint": "Развёрнутый ответ или эссе"
+        }
+      ]
+    },
+    "clinic": {
+      "label": "ИИ-помощник для клиник",
+      "fields": [
+        {
+          "name": "patient",
+          "type": "object",
+          "required": true,
+          "hint": "Пациент: {name, age, sex, symptoms[], history, meds[], allergies[]}"
+        },
+        {
+          "name": "slots",
+          "type": "array",
+          "hint": "Слоты: [{at, specialist}]"
+        },
+        {
+          "name": "image",
+          "type": "image",
+          "hint": "Снимок"
+        },
+        {
+          "name": "protocol",
+          "type": "object",
+          "hint": "Осмотр: {template, fields[], diagnosisHint}"
+        }
+      ]
+    },
+    "legal": {
+      "label": "Юридический ИИ-ассистент",
+      "fields": [
+        {
+          "name": "text",
+          "type": "text",
+          "required": true,
+          "hint": "Текст договора"
+        },
+        {
+          "name": "counterparty",
+          "type": "object",
+          "hint": "Контрагент: {inn, name}"
+        },
+        {
+          "name": "practice",
+          "type": "object",
+          "hint": "Практика: {query, jurisdiction, since}"
+        }
+      ]
+    },
+    "director": {
+      "label": "ИИ-директор",
+      "fields": [
+        {
+          "name": "observations",
+          "type": "array",
+          "required": true,
+          "hint": "Наблюдения о процессах: [{processCode, description, evidence:{source, observedAt}, monthlyCostMinor, manualMinutesPerMonth, errorRate}]"
+        }
+      ]
+    },
+    "youtube-comments": {
+      "label": "Ответы на комментарии YouTube",
+      "fields": [
+        {
+          "name": "classifyOnly",
+          "type": "boolean",
+          "hint": "Только классификация текста, без обращения к YouTube"
+        },
+        {
+          "name": "text",
+          "type": "textarea",
+          "hint": "Текст комментария для проверки классификатора"
+        },
+        {
+          "name": "videoIds",
+          "type": "array",
+          "hint": "Ролики для опроса; пусто — все ролики канала"
+        },
+        {
+          "name": "maxVideos",
+          "type": "number",
+          "hint": "Сколько роликов опрашивать за один проход"
+        },
+        {
+          "name": "maxComments",
+          "type": "number",
+          "hint": "Сколько комментариев разбирать за один проход"
+        }
+      ]
+    }
+  }
+}

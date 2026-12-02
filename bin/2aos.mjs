@@ -2,8 +2,8 @@
 import { createConfig } from '../src/config.mjs';
 import { createRuntime } from '../src/app.mjs';
 import { zip } from '../src/agents/pptx.mjs';
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { resolve, relative } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, resolve, relative } from 'node:path';
 import { canonicalJson, sha256Prefixed } from '../src/util.mjs';
 import { createPrivateKey, sign } from 'node:crypto';
 
@@ -12,6 +12,27 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const [command = 'start', ...args] = process.argv.slice(2);
 if (command === 'start') {
   const config = createConfig(), runtime = createRuntime(config);
+  /* Журнал в файл: сервис работает без окна, клиенту нужен обычный текстовый файл. */
+  if (config.logFile) {
+    try {
+      mkdirSync(dirname(config.logFile), { recursive: true });
+      if (existsSync(config.logFile) && statSync(config.logFile).size > 5_000_000) {
+        writeFileSync(config.logFile + '.1', readFileSync(config.logFile, 'utf8'));
+        writeFileSync(config.logFile, '');
+      }
+      const originalLog = console.log.bind(console);
+      const originalError = console.error.bind(console);
+      const stamp = () => new Date().toISOString();
+      console.log = (...args) => {
+        try { appendFileSync(config.logFile, stamp() + ' INFO  ' + args.map((item) => typeof item === 'string' ? item : JSON.stringify(item)).join(' ') + '\n'); } catch { }
+        originalLog(...args);
+      };
+      console.error = (...args) => {
+        try { appendFileSync(config.logFile, stamp() + ' ERROR ' + args.map((item) => typeof item === 'string' ? item : JSON.stringify(item)).join(' ') + '\n'); } catch { }
+        originalError(...args);
+      };
+    } catch { /* журнал не критичен: работаем без него */ }
+  }
   runtime.orchestrator.start();
   runtime.server.listen(config.port, config.host, () => {
     console.log(`2AOS Core listening on http://${config.host}:${config.port}`);
@@ -55,8 +76,32 @@ if (command === 'start') {
   manifest.signature = sign(null, Buffer.from(digest), key).toString('base64');
   writeFileSync(manifestPath, `${canonicalJson(manifest)}\n`);
   console.log(digest);
+} else if (command === 'bundle') {
+  const { buildBundle } = await import('./2aos-bundle.mjs');
+  const options = {};
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+    if (!token.startsWith('--')) continue;
+    const key = token.slice(2);
+    const next = args[i + 1];
+    if (next === undefined || next.startsWith('--')) options[key] = true;
+    else { options[key] = next; i++; }
+  }
+  const result = buildBundle(options);
+  console.log(result.output);
+  console.log(JSON.stringify(result.manifest, null, 2));
+} else if (command === 'selftest') {
+  const runtime = createRuntime(createConfig());
+  const slug = args[0];
+  if (!slug) {
+    console.log(JSON.stringify(runtime.quality.list({ tenantId: 'tenant_default' }).map((task) => ({ agent: task.agentSlug, status: task.status })), null, 2));
+  } else {
+    const report = await runtime.quality.selfcheck({ tenantId: 'tenant_default', actor: 'cli', agentSlug: slug });
+    console.log(JSON.stringify(report, null, 2));
+  }
+  runtime.store.close();
 } else {
-  console.log('Usage: 2aos [start|verify|catalog|pack <dir> [output.zip]|sign <private-key.pem> <manifest.json>]');
+  console.log('Usage: 2aos [start|verify|catalog|pack <dir> [output.zip]|sign <private-key.pem> <manifest.json>|bundle --agents a,b|selftest <slug>]');
 }
 function* walk(directory) {
   for (const name of readdirSync(directory)) {

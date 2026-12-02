@@ -43,7 +43,7 @@
 - **Approvals:** канонический SHA-256 дайджест точного действия, отдельное решение человека, commit по Idempotency-Key и provider receipt.
 - **Marketplace:** версии и статусы пакетов, безопасный ZIP, JSON Schema манифеста, разрешения, модерация, Ed25519-подпись доверенного реестра.
 - **SDK:** декларативные агенты без исполнения загруженного JS в основном процессе. Нативные пакеты допускаются только через внешнюю OS/VM sandbox.
-- **Models:** Ollama или локальный OpenAI-compatible endpoint; rule-based baseline там, где вероятностная модель не нужна. Модель не считается установленной до health check.
+- **Models:** локальный рантайм 2AOS или совместимый локальный API; rule-based baseline там, где вероятностная модель не нужна. Модель не считается установленной до health check. Клиенту показываются только брендированные подписи.
 - **Billing:** subscriptions, trials, usage events, monthly/per-unit pricing, invoices, entitlement, developer/partner ledger. Это учёт, а не скрытое списание денег.
 - **Privacy:** default deny, opt-in, allowlist агрегатов, удаление идентификаторов, k-порог независимых tenant, округление, экспортный аудит.
 - **Connectors:** Telegram, WhatsApp, generic webhooks, SMTP, CRM/ERP/1С через явно настроенные HTTP endpoints. Никаких скрытых внешних вызовов.

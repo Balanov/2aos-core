@@ -38,6 +38,28 @@ export class DeveloperExchange {
     return result;
   }
 
+  /* Задание для агента: объектив, схемы и критерии приёмки.
+     Отдельно от brief(), чтобы автопилот мог собрать задание и без рыночной статистики. */
+  taskTemplate(niche) {
+    require(/^[a-z][a-z0-9-]{1,60}$/.test(String(niche || '')), 422, 'validation_error', 'Invalid niche');
+    return {
+      objective: `Build an agent for observed process ${niche}; use supplied evidence and do not invent business results.`,
+      suggestedSlug: `${niche}-solution`,
+      inputSchema: observationSchema(),
+      outputSchema: resultSchema(),
+      runtimeOptions: ['declarative', 'external_sandboxed_worker'],
+      requiredPermissions: [],
+      acceptance: [
+        'Manifest passes 2aos.agent/v1 validation and safe ZIP verification',
+        'Output validates the declared JSON Schema',
+        'Observations and recommendations retain evidence.source and observedAt',
+        'Consequential effects require approval or an explicit autonomous policy',
+        'No raw tenant content, identifiers or unverified performance claims',
+        'Idempotent retry does not duplicate effects or usage'
+      ]
+    };
+  }
+
   brief(niche) {
     const opportunity = this.opportunities(niche)[0];
     require(opportunity, 404, 'opportunity_not_found', 'No privacy-approved aggregate exists for this niche');
@@ -45,22 +67,7 @@ export class DeveloperExchange {
       briefId: `brief_${opportunity.niche}_${opportunity.updatedAt}`,
       schemaVersion: '2aos.developer-brief/v1', niche,
       demand: opportunity,
-      task: {
-        objective: `Build an agent for observed process ${niche}; use supplied evidence and do not invent business results.`,
-        suggestedSlug: `${niche}-solution`,
-        inputSchema: observationSchema(),
-        outputSchema: resultSchema(),
-        runtimeOptions: ['declarative', 'external_sandboxed_worker'],
-        requiredPermissions: [],
-        acceptance: [
-          'Manifest passes 2aos.agent/v1 validation and safe ZIP verification',
-          'Output validates the declared JSON Schema',
-          'Observations and recommendations retain evidence.source and observedAt',
-          'Consequential effects require approval or an explicit autonomous policy',
-          'No raw tenant content, identifiers or unverified performance claims',
-          'Idempotent retry does not duplicate effects or usage'
-        ]
-      },
+      task: this.taskTemplate(niche),
       flow: ['agent.scaffold', 'agent.validate', 'agent.submit', 'agent.moderate', 'installation.quote', 'approval.approve', 'job.enqueue', 'developer.dashboard'],
       commands: DEVELOPER_COMMANDS
     };

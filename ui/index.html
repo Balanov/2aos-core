@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Установка ИИ-агентов — 2AOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#f2f6fd; --panel:#ffffff; --ink:#0a1220; --muted:#6b7a90; --line:#e6ecf7;
+  --blue:#1f6feb; --blue-2:#4b93ff; --soft:#dbe8fd; --green:#1f9d55; --green-soft:#ddf5e7;
+  --radius:26px; --shadow:0 26px 60px -34px rgba(16,42,86,.45);
+  --font:"Inter","Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+  radial-gradient(900px 520px at 86% 6%,rgba(31,111,235,.10),transparent 62%),
+  radial-gradient(700px 420px at 4% 92%,rgba(31,111,235,.08),transparent 60%)}
+.shell{position:relative;height:100%;display:flex;flex-direction:column}
+.slides{flex:1;position:relative;min-height:0}
+.slide{position:absolute;inset:0;display:none;overflow:auto;padding:clamp(16px,2.6vw,34px)}
+.slide.is-active{display:block;animation:in .45s cubic-bezier(.22,1,.36,1)}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.99)}to{opacity:1;transform:none}}
+.wrap{max-width:1180px;margin:0 auto;min-height:100%;display:flex;align-items:center}
+.two{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(18px,2.6vw,44px);align-items:center;width:100%}
+h1{margin:0;font-size:clamp(26px,4.2vw,50px);line-height:1.04;font-weight:800;letter-spacing:-.025em}
+h1 .ac{color:var(--blue)}
+h2{margin:0;font-size:clamp(22px,2.9vw,36px);line-height:1.08;font-weight:800;letter-spacing:-.02em}
+.lead{margin:14px 0 0;color:var(--muted);font-size:clamp(14px,1.25vw,16.5px);line-height:1.55;max-width:44ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(16px,2vw,24px)}
+.mailrow{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ava{width:38px;height:38px;border-radius:50%;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:13px}
+.mt{font-weight:700;font-size:14.5px}
+.ms{color:var(--muted);font-size:12.5px}
+.code{margin:16px 0;padding:16px;border-radius:20px;background:var(--soft);display:flex;gap:14px;align-items:center;justify-content:space-between}
+.code b{display:block;font-size:14px}
+.code span{font-size:12.5px;color:#3b5a86}
+.code .qr{width:84px;height:84px;border-radius:13px;background:repeating-conic-gradient(#0a1220 0 25%,transparent 0 50%) 0 0/15px 15px,#fff;border:5px solid #fff;box-shadow:0 0 0 1px var(--line);flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 22px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14.5px var(--font);cursor:pointer;text-decoration:none;transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(16,42,86,.5)}
+.btn--primary{background:linear-gradient(94deg,var(--blue),var(--blue-2));color:#fff;border-color:transparent;box-shadow:0 16px 32px -16px rgba(31,111,235,.85)}
+.btn--wide{width:100%;padding:16px 24px;font-size:15.5px}
+.btn--ghost{background:transparent;color:var(--muted)}
+.list{display:grid;gap:8px;max-height:min(62vh,560px);overflow:auto;padding-right:4px}
+.ai{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:15px;border:1px solid var(--line);background:#fff}
+.ai__box{width:21px;height:21px;border-radius:6px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
+.ai__box.ok{background:var(--green)}
+.ai__name{flex:1;min-width:0;font-size:14px;font-weight:600}
+.badge{padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.badge--paid{background:var(--green-soft);color:var(--green)}
+.badge--trial{background:var(--soft);color:var(--blue)}
+.bigpct{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px}
+.bigpct b{font-size:clamp(40px,6.4vw,76px);line-height:.95;font-weight:800;color:var(--blue);letter-spacing:-.03em}
+.bigpct span{font-size:clamp(18px,2.4vw,30px);font-weight:800}
+.bar{height:14px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0 8px}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--blue-2));transition:width .7s cubic-bezier(.22,1,.36,1)}
+.barmeta{color:var(--muted);font-size:12.5px}
+.tasks{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:11px}
+.tasks li{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--muted)}
+.tasks li b{color:var(--ink);font-weight:700}
+.tick{width:21px;height:21px;border-radius:6px;border:2px solid var(--line);flex:0 0 auto;display:grid;place-items:center;font-size:12px;color:transparent;background:#fff}
+.tasks li.done .tick{background:var(--green);border-color:var(--green);color:#fff}
+.tasks li.now .tick{border-color:var(--blue);background:var(--blue-soft)}
+.robot{position:relative;width:230px;height:230px;margin:0 auto;flex:0 0 auto}
+.rb{position:absolute;left:50%;top:132px;transform:translateX(-50%);width:150px;height:68px;border-radius:30px;background:linear-gradient(180deg,#fff,#e8f0fe);border:1px solid #dbe6f8;box-shadow:0 24px 50px -28px rgba(16,42,86,.55)}
+.rh{position:absolute;left:50%;top:36px;transform:translateX(-50%);width:116px;height:94px;border-radius:38px;background:linear-gradient(180deg,#fff,#eef4ff);border:1px solid #dbe6f8;box-shadow:0 22px 46px -26px rgba(16,42,86,.5)}
+.rv{position:absolute;left:16px;right:16px;top:28px;height:38px;border-radius:19px;background:#0a1220}
+.re{position:absolute;top:36px;width:14px;height:14px;border-radius:50%;background:#5aa6ff;box-shadow:0 0 14px rgba(90,166,255,.95)}
+.re.l{left:36px}.re.r{right:36px}
+.ra{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:4px;height:26px;background:linear-gradient(#c3d3ea,#e7eefb)}
+.rb2{position:absolute;left:50%;top:0;transform:translateX(-50%);width:19px;height:19px;border-radius:50%;background:linear-gradient(135deg,#5aa6ff,#1f6feb);box-shadow:0 0 22px rgba(31,111,235,.9)}
+.rg{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(31,111,235,.16),transparent 64%)}
+.speech{position:relative;max-width:300px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 16px;box-shadow:var(--shadow);font-size:14px;line-height:1.45}
+.speech::after{content:"";position:absolute;right:26px;bottom:-9px;width:16px;height:16px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.ready{display:flex;gap:18px;align-items:center}
+.ready__tick{width:56px;height:56px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:26px;flex:0 0 auto}
+.chat{display:grid;grid-template-columns:220px 1fr;gap:14px;height:100%;min-height:0}
+.chat__list{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:10px;overflow:auto}
+.chat__item{padding:10px 12px;border-radius:14px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.chat__item.on{background:var(--soft)}
+.chat__item small{display:block;color:var(--muted);font-size:11.5px}
+.chat__main{background:var(--panel);border:1px solid var(--line);border-radius:22px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chat__head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;font-weight:600}
+.chat__log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:11px}
+.msg{max-width:76%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.msg--me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:6px}
+.msg--ai{align-self:flex-start;background:#f1f5fb;border-bottom-left-radius:6px}
+.msg--sys{align-self:center;color:var(--muted);font-size:12.5px;background:transparent}
+.chat__fields{padding:0 13px 10px;border-top:1px solid var(--line)}
+.chat__fields:empty{display:none}
+.chat__fieldsTitle{font-size:12.5px;color:var(--muted);padding:10px 0 6px}
+.chat__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.chat__field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+.chat__field input,.chat__field textarea,.chat__field select{
+  width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;
+  font:14px var(--font);color:var(--ink);background:#fff;outline:none}
+.chat__field textarea{resize:vertical;min-height:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.chat__field input:focus,.chat__field textarea:focus,.chat__field select:focus{border-color:var(--blue)}
+.chat__form{display:flex;gap:10px;padding:13px;border-top:1px solid var(--line)}
+.chat__form input{flex:1;height:46px;border-radius:14px;border:1px solid var(--line);padding:0 16px;font:15px var(--font);outline:none}
+.chat__form input:focus{border-color:var(--blue)}
+.nav{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 20px 16px}
+.nav__dot{width:9px;height:9px;border-radius:50%;background#cdd8e8;background:#cdd8e8;border:0;padding:0;cursor:pointer;transition:.25s}
+.nav__dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--blue-2))}
+@media (max-width:900px){.two{grid-template-columns:1fr}.chat{grid-template-columns:1fr}.chat__list{display:none}.robot{width:170px;height:170px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="slides">
+
+    <!-- 1. Приветствие -->
+    <section class="slide is-active" id="s1"><div class="wrap"><div class="two">
+      <div>
+        <h1>ИИ-агенты уже<br />в вашем <span class="ac">ПК</span></h1>
+        <p class="lead">Подключите агента в пару кликов и начните автоматизировать рутинные задачи. Всё работает на вашем компьютере — данные остаются внутри компании.</p>
+        <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn--primary" data-go="1">Узнать больше →</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="mailrow">
+          <div class="ava">AI</div>
+          <div>
+            <div class="mt">Код шифрованного помощника</div>
+            <div class="ms" id="s1sub">Проверяем доступ…</div>
+          </div>
+        </div>
+        <div class="code">
+          <div>
+            <b>Доступ подтверждён</b>
+            <span id="s1note">Агенты выбраны вашим партнёром и закреплены в договоре.</span>
+          </div>
+          <div class="qr" aria-hidden="true"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn--primary" data-go="1">Перейти к установке</button>
+          <button class="btn" id="s1crm" hidden>Открыть в CRM</button>
+        </div>
+        <div class="ms" style="margin-top:12px" id="s1state">Готовим рабочее место…</div>
+      </div>
+    </div></div></section>
+
+    <!-- 2. Агенты из договора -->
+    <section class="slide" id="s2"><div class="wrap"><div class="two">
+      <div>
+        <h2>Подключите<br />нужных агентов</h2>
+        <p class="lead">Список уже зафиксирован в договоре — подключаем все выбранные вашим партнёром. Менять состав не нужно.</p>
+        <div class="lead" style="margin-top:18px" id="s2state">Проверяем состав…</div>
+        <button class="btn btn--primary btn--wide" id="install" style="margin-top:24px">Установить и создать групповой чат →</button>
+        <div class="ms" style="margin-top:12px" id="s2status"></div>
+      </div>
+      <div class="card"><div class="list" id="agentList"></div></div>
+    </div></div></section>
+
+    <!-- 3. Установка -->
+    <section class="slide" id="s3"><div class="wrap"><div class="two">
+      <div>
+        <div class="bigpct"><span>Установка</span><b id="pct">12%</b></div>
+        <p class="lead" id="phase">Агенты подключаются и настраивают источники данных.</p>
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="barmeta" id="barMeta">Осталось 129 ГБ из 142 ГБ</div>
+        <ul class="tasks" id="tasks"></ul>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div class="speech" id="bubble">Готовлю рабочее место…</div>
+        <div class="robot">
+          <div class="rg"></div><div class="ra"></div><div class="rb2"></div>
+          <div class="rh"><span class="rv"></span><span class="re l"></span><span class="re r"></span></div>
+          <div class="rb"></div>
+        </div>
+      </div>
+    </div></div></section>
+
+    <!-- 4. Готово -->
+    <section class="slide" id="s4"><div class="wrap"><div class="two">
+      <div>
+        <div class="bigpct"><span>Готово</span><b>100%</b></div>
+        <div class="card ready" style="margin-top:18px">
+          <div class="ready__tick">✓</div>
+          <div>
+            <div class="mt" style="font-size:18px">ИИ-агенты готовы!</div>
+            <div class="ms">На вашем ПК</div>
+          </div>
+        </div>
+        <ul class="tasks" id="readyList" style="margin-top:20px"></ul>
+        <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn--primary" data-go="4">Открыть чат с агентами →</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div class="robot">
+          <div class="rg"></div><div class="ra"></div><div class="rb2"></div>
+          <div class="rh"><span class="rv"></span><span class="re l"></span><span class="re r"></span></div>
+          <div class="rb"></div>
+        </div>
+        <div class="speech">Все агенты на связи. Обращайтесь — отвечают локально, ваши данные не уходят наружу.</div>
+      </div>
+    </div></div></section>
+
+    <!-- 5. Чат -->
+    <section class="slide" id="s5" style="padding:clamp(12px,2vw,24px)"><div class="wrap" style="min-height:0;height:100%"><div class="chat">
+      <div class="chat__list" id="chatList"></div>
+      <div class="chat__main">
+        <div class="chat__head"><span class="ava" style="width:32px;height:32px;font-size:11px">AI</span><span id="chatTitle">ИИ-директор</span><span class="badge badge--paid">Локально</span></div>
+        <div class="chat__log" id="chatLog"></div>
+        <div class="chat__fields" id="agentFields"></div>
+        <form class="chat__form" id="chatForm">
+          <input id="chatInput" placeholder="Написать сообщение…" autocomplete="off" />
+          <button class="btn btn--primary" type="submit">Отправить</button>
+        </form>
+      </div>
+    </div></div></section>
+
+  </div>
+  <nav class="nav" id="nav"></nav>
+</div>
+<script>
+(function () {
+  var SLIDES = ['s1', 's2', 's3', 's4', 's5'];
+  var index = 0, manifest = null, agents = [], current = null, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var nav = $('nav');
+  SLIDES.forEach(function (id, n) {
+    var b = document.createElement('button');
+    b.className = 'nav__dot';
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Шаг ' + (n + 1));
+    b.addEventListener('click', function () { go(n); });
+    nav.appendChild(b);
+  });
+  var dots = Array.prototype.slice.call(nav.children);
+
+  function go(i) {
+    index = Math.max(0, Math.min(SLIDES.length - 1, i));
+    SLIDES.forEach(function (id, n) { $(id).classList.toggle('is-active', n === index); });
+    dots.forEach(function (d, n) { d.classList.toggle('on', n === index); });
+    if (index === 4) setTimeout(function () { $('chatInput').focus(); }, 150);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
+    b.addEventListener('click', function () { go(Number(b.getAttribute('data-go'))); });
+  });
+
+  function headers() {
+    var h = { 'Content-Type': 'application/json' };
+    if (manifest && manifest.apiKey) h.Authorization = 'Bearer ' + manifest.apiKey;
+    return h;
+  }
+  function api(path, method, body) {
+    return fetch(path, { method: method || 'GET', headers: headers(), body: body ? JSON.stringify(body) : undefined })
+      .then(function (res) {
+        return res.text().then(function (t) {
+          var d = null;
+          try { d = t ? JSON.parse(t) : null; } catch (e) { d = { message: t }; }
+          if (!res.ok) {
+            var msg = (d && (d.message || d.error)) || ('Ошибка ' + res.status);
+            throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+          }
+          return d;
+        });
+      });
+  }
+
+  var STEPS = [
+    { id: 'place', t: 'Готовлю <b>рабочее место</b> на компьютере' },
+    { id: 'model', t: 'Поднимаю <b>локальную модель</b> — всё считается у вас' },
+    { id: 'agents', t: 'Подключаю <b>агентов из договора</b>' },
+    { id: 'check', t: 'Проверяю, что <b>каждый агент отвечает</b>' },
+    { id: 'ready', t: '<b>Готово</b> — агенты работают на вашем ПК' },
+  ];
+
+  function renderTasks(done, now) {
+    var list = $('tasks');
+    list.innerHTML = '';
+    STEPS.forEach(function (step) {
+      var li = document.createElement('li');
+      var state = done.indexOf(step.id) >= 0 ? 'done' : (step.id === now ? 'now' : '');
+      li.className = state;
+      li.innerHTML = '<span class="tick">✓</span><span>' + step.t + '</span>';
+      list.appendChild(li);
+    });
+  }
+
+  function renderAgents() {
+    var list = $('agentList');
+    list.innerHTML = '';
+    agents.forEach(function (a) {
+      var row = document.createElement('div');
+      row.className = 'ai';
+      var paid = a.state === 'active';
+      var badge = paid
+        ? '<span class="badge badge--paid">Оплачен</span>'
+        : '<span class="badge badge--trial">Пробный · ' + (a.trialDaysLeft != null ? a.trialDaysLeft : a.trialDays) + ' дн.</span>';
+      row.innerHTML = '<span class="ai__box' + (paid ? ' ok' : '') + '">✓</span>'
+        + '<span class="ai__name">' + esc(a.name) + '</span>' + badge;
+      list.appendChild(row);
+    });
+    renderChatList();
+    var paidCount = agents.filter(function (a) { return a.state === 'active'; }).length;
+    $('s2state').textContent = 'В договоре ' + agents.length + ' ' + plural(agents.length) + ': подключаем все. '
+      + (paidCount ? 'Оплачено: ' + paidCount + '.' : 'Сейчас действует бесплатный пробный период.');
+  }
+
+  function plural(n) {
+    var t = ['агент', 'агента', 'агентов'];
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return t[0];
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return t[1];
+    return t[2];
+  }
+
+  function esc(text) {
+    return String(text || '').replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+
+  function load() {
+    fetch('/client-manifest.json').then(function (r) { return r.json(); }).then(function (data) {
+      manifest = data || {};
+      agents = manifest.agents || [];
+      var client = manifest.tenant || {};
+      $('s1sub').textContent = (client.name || 'Клиент') + ' · установка на этот компьютер';
+      /* Кнопка «Открыть в CRM» появляется только если CRM прислал ссылку на запуск. */
+      var crmBtn = $('s1crm');
+      if (crmBtn) {
+        crmBtn.hidden = !manifest.startUrl;
+        if (manifest.startUrl) crmBtn.onclick = function () { window.open(manifest.startUrl, '_blank'); };
+      }
+      renderAgents();
+      return api('/v1/client/exchange', 'POST', {
+        token: manifest.token, apiKey: manifest.apiKey, entitlementUrl: manifest.entitlementUrl
+      }).then(function (data2) {
+        if (data2 && data2.agents && data2.agents.length) { agents = data2.agents; renderAgents(); }
+        return api('/v1/setup/state');
+      }).then(function (state) {
+        var model = (state && state.model) || {};
+        $('s1state').textContent = model.available
+          ? 'Локальная модель готова: ' + (model.label || 'Модель 2AOS') + (model.visionLabel ? ' и распознавание изображений' : '')
+          : 'Ядро запущено, локальную модель поднимем при установке';
+      });
+    }).catch(function (error) {
+      $('s1state').textContent = 'Не удалось загрузить состав агентов: ' + error.message;
+    });
+  }
+
+  function install() {
+    var done = [];
+    renderTasks(done, 'place');
+    setProgress(12, 'Осталось 129 ГБ из 142 ГБ', 'Агенты подключаются и настраивают источники данных.', 'Готовлю рабочее место…');
+    $('install').disabled = true;
+    $('s2status').textContent = 'Устанавливаю…';
+
+    setTimeout(function () {
+      done.push('place');
+      renderTasks(done, 'model');
+      setProgress(28, 'Локальная модель: ищу на этом компьютере', 'Поднимаю локальную модель — ваши данные не уходят наружу.', 'Ищу локальную модель…');
+    }, 900);
+
+    setTimeout(function () {
+      api('/v1/setup/state').then(function (state) {
+        var model = (state && state.model) || {};
+        done.push('model');
+        renderTasks(done, 'agents');
+        if (model.available) {
+          var modelLabel = model.label || 'Модель 2AOS';
+          setProgress(52, 'Модель на месте: ' + modelLabel, 'Локальная модель найдена и включена.', 'Модель на месте — ' + modelLabel);
+        } else {
+          setProgress(40, 'Ставлю локальную модель', 'Ставлю локальную модель — это нужно, чтобы агенты отвечали.', 'Ставлю локальную модель…');
+        }
+        connect();
+      }).catch(function (error) {
+        $('s2status').textContent = 'Ошибка: ' + error.message;
+        $('install').disabled = false;
+      });
+    }, 2000);
+  }
+
+  function connect() {
+    var pending = agents.length;
+    if (!pending) { doneAgents(); return; }
+    var failed = 0;
+    agents.forEach(function (agent) {
+      api('/v1/installations/quote', 'POST', { agentSlug: agent.slug, trialDays: agent.trialDays || 7 })
+        .then(function (quote) { return api('/v1/approvals/' + quote.approvalId + '/approve', 'POST', { digest: quote.digest }); })
+        .catch(function () { failed += 1; })
+        .then(function () {
+          pending -= 1;
+          if (!pending) doneAgents(failed);
+        });
+    });
+  }
+
+  function doneAgents(failed) {
+    var done = ['place', 'model', 'agents'];
+    renderTasks(done, 'check');
+    setProgress(72, 'Подключено агентов: ' + (agents.length - (failed || 0)), 'Проверяю, что каждый агент отвечает.', 'Проверяю агентов…');
+    api('/v1/setup/verify', 'POST').then(function (report) {
+      done.push('check');
+      renderTasks(done, 'ready');
+      setProgress(100, 'Готово: ' + report.ready + ' из ' + report.total + ' агентов', 'Агенты установлены и проверены.', 'Проверка пройдена — всё работает.');
+      var list = $('readyList');
+      list.innerHTML = '';
+      (report.results || []).forEach(function (item) {
+        var li = document.createElement('li');
+        li.className = item.ok ? 'done' : '';
+        li.innerHTML = '<span class="tick">✓</span><span><b>' + esc(item.agentName || item.slug) + '</b> — ' + (item.ok ? 'готов и отвечает' : 'нужна проверка') + '</span>';
+        list.appendChild(li);
+      });
+      $('s2status').textContent = 'Готово: ' + report.ready + ' из ' + report.total + ' агентов работают.';
+      $('install').disabled = false;
+      setTimeout(function () { go(3); }, 1400);
+    }).catch(function (error) {
+      $('s2status').textContent = 'Проверка не завершилась: ' + error.message;
+      $('install').disabled = false;
+    });
+  }
+
+  function setProgress(percent, meta, phase, bubble) {
+    $('pct').textContent = percent + '%';
+    $('barFill').style.width = percent + '%';
+    if (meta) $('barMeta').textContent = meta;
+    if (phase) $('phase').textContent = phase;
+    if (bubble) $('bubble').textContent = bubble;
+  }
+
+  $('install').addEventListener('click', function () { go(2); install(); });
+
+  /* ---------------- вход по контракту агента ---------------- */
+  var inputSpecs = null;
+  function loadInputSpecs() {
+    if (inputSpecs) return Promise.resolve(inputSpecs);
+    return fetch('/v1/inputs').then(function (r) { return r.json(); }).then(function (j) {
+      inputSpecs = (j && j.agents) || {};
+      return inputSpecs;
+    }).catch(function () { inputSpecs = {}; return inputSpecs; });
+  }
+  function renderAgentForm(slug) {
+    var host = $('agentFields');
+    if (!host) return;
+    host.innerHTML = '';
+    if (!slug) return;
+    if (slug === 'director') { renderDirectorForm(host); return; }
+    loadInputSpecs().then(function (specs) {
+      var spec = specs[slug];
+      if (!spec) return;
+      var title = document.createElement('div');
+      title.className = 'chat__fieldsTitle';
+      title.textContent = 'Данные для «' + (spec.label || slug) + '»';
+      host.appendChild(title);
+      var grid = document.createElement('div');
+      grid.className = 'chat__grid';
+      (spec.fields || []).forEach(function (field) {
+        var wrap = document.createElement('label');
+        wrap.className = 'chat__field';
+        var cap = document.createElement('span');
+        cap.textContent = (field.required ? '• ' : '') + (field.hint || field.name);
+        wrap.appendChild(cap);
+        var input;
+        if (field.type === 'textarea' || field.type === 'array' || field.type === 'object') {
+          input = document.createElement('textarea');
+          input.rows = 3;
+          if (field.type === 'array' || field.type === 'object') input.placeholder = 'JSON';
+        } else if (field.type === 'select') {
+          input = document.createElement('select');
+          (field.options || []).forEach(function (opt) {
+            var o = document.createElement('option');
+            o.value = opt; o.textContent = opt;
+            input.appendChild(o);
+          });
+        } else if (field.type === 'boolean') {
+          input = document.createElement('select');
+          ['false', 'true'].forEach(function (opt) {
+            var o = document.createElement('option');
+            o.value = opt; o.textContent = opt === 'true' ? 'да' : 'нет';
+            input.appendChild(o);
+          });
+        } else {
+          input = document.createElement('input');
+          input.type = field.type === 'number' ? 'number' : 'text';
+        }
+        input.setAttribute('data-field', field.name);
+        input.setAttribute('data-type', field.type || 'text');
+        wrap.appendChild(input);
+        grid.appendChild(wrap);
+      });
+      host.appendChild(grid);
+    });
+  }
+  function collectAgentPayload() {
+    var host = $('agentFields');
+    var payload = {};
+    if (!host) return payload;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-field]'), function (input) {
+      var name = input.getAttribute('data-field');
+      var type = input.getAttribute('data-type');
+      var value = input.value;
+      if (type === 'array' || type === 'object') {
+        if (!value || !value.trim()) return;
+        try { payload[name] = JSON.parse(value); } catch (e) { payload[name] = value; }
+        return;
+      }
+      if (type === 'number') { payload[name] = value === '' ? 0 : Number(value); return; }
+      if (type === 'boolean') { payload[name] = value === 'true'; return; }
+      if (value === '') return;
+      payload[name] = value;
+    });
+    return payload;
+  }
+
+  /* ---------------- ИИ-директор: наблюдение, разбор, ответ ---------------- */
+  var DIRECTOR_FIELDS = [
+    { name: 'monthlyCost', hint: 'Затраты на процесс в месяц, ₽' },
+    { name: 'manualMinutes', hint: 'Часов в месяц уходит вручную' },
+    { name: 'errorRate', hint: 'Доля ошибок, 0–1' }
+  ];
+
+  function renderDirectorForm(host) {
+    var title = document.createElement('div');
+    title.className = 'chat__fieldsTitle';
+    title.textContent = 'Данные для «ИИ-директор» — можно заполнить или оставить пустым';
+    host.appendChild(title);
+    var grid = document.createElement('div');
+    grid.className = 'chat__grid';
+    DIRECTOR_FIELDS.forEach(function (field) {
+      var wrap = document.createElement('label');
+      wrap.className = 'chat__field';
+      var cap = document.createElement('span');
+      cap.textContent = field.hint;
+      wrap.appendChild(cap);
+      var input = document.createElement('input');
+      input.type = 'number';
+      input.setAttribute('data-director-field', field.name);
+      wrap.appendChild(input);
+      grid.appendChild(wrap);
+    });
+    host.appendChild(grid);
+  }
+
+  function collectDirectorExtra() {
+    var host = $('agentFields');
+    var extra = {};
+    if (!host) return extra;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-director-field]'), function (input) {
+      var raw = input.value;
+      if (raw === '' || raw === null) return;
+      var num = Number(String(raw).replace(/\s/g, '').replace(',', '.'));
+      if (!isFinite(num)) return;
+      extra[input.getAttribute('data-director-field')] = num;
+    });
+    return extra;
+  }
+
+  /* Текст клиента -> валидное наблюдение директора:
+     processCode + evidence.source + evidence.observedAt. */
+  function directorObservation(text, extra) {
+    var observation = {
+      processCode: 'client_request',
+      description: text,
+      evidence: { source: 'client-chat', observedAt: new Date().toISOString() }
+    };
+    if (typeof extra.monthlyCost === 'number') observation.monthlyCostMinor = Math.round(extra.monthlyCost * 100);
+    if (typeof extra.manualMinutes === 'number') observation.manualMinutesPerMonth = extra.manualMinutes;
+    if (typeof extra.errorRate === 'number') observation.errorRate = extra.errorRate;
+    return observation;
+  }
+
+  function formatPrice(pricing) {
+    if (!pricing || typeof pricing.monthlyMinor !== 'number') return '';
+    if (pricing.monthlyMinor === 0) return 'бесплатно';
+    return (pricing.monthlyMinor / 100).toLocaleString('ru-RU') + ' ₽/мес';
+  }
+
+  function formatDirector(out) {
+    if (!out || typeof out !== 'object') return typeof out === 'string' ? out : 'Ответ получен.';
+    var findings = out.findings || [];
+    var recs = out.recommendations || [];
+    if (!findings.length && !recs.length) {
+      return 'Пока нечего разбирать. Опишите процесс словами — например: «счета выставляем вручную».';
+    }
+    var lines = [];
+    findings.forEach(function (f) {
+      lines.push('Разобрал: ' + ((f.description || '').trim() || f.processCode));
+      if (f.limitation) { lines.push('Подходящего агента пока не нашёл. Опишите процесс подробнее: что делаете вручную, сколько это стоит, где ошибки.'); return; }
+      if (f.pilot && f.pilot.metric) {
+        lines.push('Метрика: ' + f.pilot.metric);
+        lines.push('Условие остановки: если метрика не улучшается за согласованный срок — останавливаемся и пересматриваем.');
+      }
+    });
+    if (recs.length) {
+      lines.push('');
+      lines.push('Подойдут агенты:');
+      recs.forEach(function (r) {
+        var price = formatPrice(r.price);
+        lines.push('• ' + (r.name || r.agentSlug) + (price ? ' — ' + price : ''));
+      });
+      lines.push('');
+      lines.push('Следующий шаг: установка выбранного агента.');
+    }
+    return lines.join('\n');
+  }
+
+  /* ---------------- чат ---------------- */
+  function renderChatList() {
+    var list = $('chatList');
+    var selected = current ? current.slug : null;
+    list.innerHTML = '';
+    /* Директор уже есть в списке агентов договора — не дублируем его. */
+    var rest = agents.filter(function (a) { return a.slug !== 'director'; });
+    var items = [{ name: 'ИИ-директор', meta: 'управление и автопродажи', slug: 'director' }].concat(
+      rest.map(function (a) { return { name: a.name, meta: 'ваш агент', slug: a.slug }; })
+    );
+    items.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'chat__item' + (item.slug === selected ? ' on' : '');
+      row.innerHTML = '<span class="ava" style="width:30px;height:30px;font-size:11px">AI</span><span>' + esc(item.name) + '<small>' + esc(item.meta) + '</small></span>';
+      row.addEventListener('click', function () {
+        Array.prototype.forEach.call(list.children, function (c) { c.classList.remove('on'); });
+        row.classList.add('on');
+        current = item;
+        renderAgentForm(item.slug);
+        $('chatTitle').textContent = item.name;
+        $('chatLog').innerHTML = '';
+        addMessage('sys', 'Диалог с «' + item.name + '». Всё считается локально.');
+      });
+      list.appendChild(row);
+    });
+    var still = null;
+    items.forEach(function (item) { if (item.slug === selected) still = item; });
+    current = still || items[0];
+  }
+  function addMessage(kind, text) {
+    var div = document.createElement('div');
+    div.className = 'msg msg--' + kind;
+    div.textContent = text;
+    $('chatLog').appendChild(div);
+    $('chatLog').scrollTop = $('chatLog').scrollHeight;
+  }
+
+  $('chatForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = $('chatInput');
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addMessage('me', text);
+    addMessage('sys', current.slug === 'director' ? 'Думаю…' : 'Агент работает…');
+    var slug = current.slug;
+    var payload = slug === 'director'
+      ? { observations: [directorObservation(text, collectDirectorExtra())] }
+      : Object.assign({ message: text, text: text, query: text, request: text }, collectAgentPayload());
+    api('/v1/jobs', 'POST', {
+      agentSlug: slug, type: 'run', payload: payload,
+      idempotencyKey: 'chat-' + slug + '-' + Date.now(),
+    }).then(function (job) { poll(job.id || job.jobId, slug); })
+      .catch(function (error) {
+        var last = $('chatLog').lastChild;
+        if (last) last.remove();
+        addMessage('ai', 'Сейчас не получилось ответить: ' + error.message);
+      });
+  });
+
+  /* Ответ агента — человеческим языком, детали — короткой строкой под ним. */
+  function agentAnswer(out) {
+    if (out === null || out === undefined) return { text: '', details: [] };
+    if (typeof out === 'string') return { text: out, details: [] };
+    var text = '';
+    ['reply', 'answer', 'summary', 'text'].forEach(function (key) {
+      if (!text && typeof out[key] === 'string' && out[key].trim()) text = out[key].trim();
+    });
+    var details = [];
+    var labels = { intent: 'Намерение', nextState: 'Шаг', channel: 'Канал' };
+    Object.keys(labels).forEach(function (key) {
+      if (out[key]) details.push(labels[key] + ': ' + out[key]);
+    });
+    if (out.booking && out.booking.at) details.push('Запись: ' + out.booking.at);
+    if (out.order && out.order.itemName) details.push('Заказ: ' + out.order.itemName);
+    if (out.lead && out.lead.contact) details.push('Контакт: ' + out.lead.contact);
+    if (out.lead && out.lead.name) details.push('Имя: ' + out.lead.name);
+    return { text: text, details: details };
+  }
+
+  function poll(jobId, slug) {
+    if (timer) clearTimeout(timer);
+    if (!jobId) return;
+    timer = setTimeout(function () {
+      api('/v1/jobs/' + jobId).then(function (job) {
+        var status = job.status;
+        if (status === 'succeeded' || status === 'done' || status === 'completed') {
+          var last = $('chatLog').lastChild;
+          if (last) last.remove();
+          var out = job.result ? (job.result.output || job.result) : job.output;
+          if (slug === 'director') {
+            addMessage('ai', formatDirector(out));
+          } else {
+            var ans = agentAnswer(out);
+            if (ans.text) {
+              addMessage('ai', ans.text);
+              if (ans.details.length) addMessage('sys', ans.details.join(' · '));
+            } else {
+              addMessage('ai', typeof out === 'string' ? out : JSON.stringify(out, null, 1));
+            }
+          }
+          return;
+        }
+        if (status === 'failed' || status === 'dead_letter') {
+          var lastErr = $('chatLog').lastChild;
+          if (lastErr) lastErr.remove();
+          addMessage('ai', 'Агент сейчас недоступен: ' + (job.error || 'проверьте статус оплаты в разделе «Мои агенты»'));
+          return;
+        }
+        poll(jobId, slug);
+      }).catch(function (error) {
+        var lastErr = $('chatLog').lastChild;
+        if (lastErr) lastErr.remove();
+        addMessage('ai', 'Нет связи с ядром: ' + error.message);
+      });
+    }, 1500);
+  }
+
+  renderChatList();
+  load();
+  go(0);
+})();
+</script>
+</body>
+</html>

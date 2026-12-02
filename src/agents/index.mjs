@@ -2,11 +2,14 @@ import * as documents from './documents.mjs';
 import * as commerce from './commerce.mjs';
 import * as analytics from './analytics.mjs';
 import * as vision from './vision.mjs';
+import { youtubeComments } from './youtube.mjs';
 import { canonicalJson, require } from '../util.mjs';
 import { validateSchema } from '../schema.mjs';
 import { result } from './helpers.mjs';
+import { adaptInput } from './inputs.mjs';
 
 export const BUILTINS = {
+  'director': director,
   'chat-voice': commerce.chatVoice,
   'reputation': commerce.reputation,
   'application-scoring': commerce.applicationScoring,
@@ -32,7 +35,8 @@ export const BUILTINS = {
   'clinic': commerce.clinic,
   'legal': documents.legal,
   'email-marketing': commerce.emailMarketing,
-  'presentation': commerce.presentation
+  'presentation': commerce.presentation,
+  'youtube-comments': youtubeComments
 };
 
 function lookup(root, path) {
@@ -83,9 +87,24 @@ export async function runDeclarative(manifest, input, context) {
   return result(output, { artifacts, usage: { unit: manifest.pricing?.unit?.kind || 'run', quantity: 1 } });
 }
 
+/* ИИ-директор: разбирает наблюдения о процессах и подбирает под них агентов.
+   Работает как обычный агент: ставится, проверяется самопроверкой и запускается задачей. */
+export async function director(input, context) {
+  const service = context.director;
+  require(service, 503, 'director_unavailable', 'Director service is not available');
+  const observations = Array.isArray(input.observations) ? input.observations : [];
+  const analysis = service.analyze({ tenantId: context.tenantId, observations, actor: context.actor });
+  return result(analysis, {
+    artifacts: [{ kind: 'director.analysis', content: analysis, metadata: { observationCount: observations.length } }],
+    usage: { unit: 'analysis', quantity: observations.length },
+  });
+}
+
 export async function runAgent({ slug, input, context, store }) {
   const handler = BUILTINS[slug];
-  if (handler) return await handler(input, context);
+  /* Сырой ввод из UI/клиента приводим к контракту агента (catalog/inputs.json),
+     чтобы доменная логика всегда получала ожидаемые поля, а не 422. */
+  if (handler) return await handler(adaptInput(slug, input), context);
   const version = store.get("SELECT * FROM agent_versions WHERE slug=? AND status='active' ORDER BY created_at DESC LIMIT 1", slug);
   require(version, 404, 'agent_not_found', `No executable agent registered for ${slug}`);
   return await runDeclarative(JSON.parse(version.manifest_json), input, context);

@@ -9,6 +9,7 @@ const PROCESS_PROFILES = {
   'customer-reviews': { agents: ['reputation', 'moderation'], metric: 'negative_response_time' },
   'knowledge-regulation': { agents: ['knowledge-rag', 'compliance'], metric: 'grounded_answer_rate' },
   'sales-crm': { agents: ['chat-voice', 'application-scoring'], metric: 'qualified_action_rate' },
+  'client-requests': { agents: ['chat-voice', 'application-scoring'], metric: 'qualified_action_rate' },
   'security-logs': { agents: ['security', 'financial-monitoring'], metric: 'incident_rate' },
   'machine-sensors': { agents: ['predictive-maintenance', 'vision-quality'], metric: 'unplanned_downtime' },
   'content-presentation': { agents: ['content-generation', 'presentation'], metric: 'approved_content_rate' },
@@ -20,7 +21,7 @@ const PROCESS_PROFILES = {
 
 const RULES = [
   { match: /invoice|bill|document|account|счет|наклад|бухгал/i, agents: ['invoice-ocr', 'accounting'], metric: 'document_error_rate' },
-  { match: /call|lead|dialog|phone|звон|лид|продаж/i, agents: ['chat-voice', 'application-scoring'], metric: 'qualified_action_rate' },
+  { match: /call|lead|dialog|phone|звон|лид|продаж|заяв/i, agents: ['chat-voice', 'application-scoring'], metric: 'qualified_action_rate' },
   { match: /route|logistic|delivery|маршрут|логист|достав/i, agents: ['driver-logistics', 'warehouse'], metric: 'cost_per_route' },
   { match: /stock|inventory|warehouse|склад|остат/i, agents: ['warehouse', 'forecasting'], metric: 'stockout_rate' },
   { match: /review|reputation|отзыв|репутац/i, agents: ['reputation', 'moderation'], metric: 'negative_response_time' },

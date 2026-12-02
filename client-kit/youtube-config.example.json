@@ -1,0 +1,16 @@
+{
+  "youtube": {
+    "clientId": "",
+    "clientSecret": "",
+    "refreshToken": "",
+    "channelId": "",
+    "channelName": "",
+    "videoIds": [],
+    "style": { "address": "вы", "humor": false, "askQuestion": true, "maxSentences": 3 }
+  },
+  "telegram": {
+    "token": "",
+    "chatId": ""
+  },
+  "mode": "observation"
+}

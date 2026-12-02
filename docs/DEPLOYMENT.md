@@ -30,7 +30,7 @@ docker compose up --build
 
 ## Модели и OCR
 
-Ollama по умолчанию: `http://127.0.0.1:11434`. Разрешите его origin в `A2OS_ALLOWED_ENDPOINTS`. Включайте `A2OS_MODEL_ENABLED=true` только после установки модели. Для vision задайте отдельную `A2OS_VISION_MODEL`.
+Локальный рантайм 2AOS по умолчанию: `http://127.0.0.1:11434`. Разрешите его origin в `A2OS_ALLOWED_ENDPOINTS`. Включайте `A2OS_MODEL_ENABLED=true` только после установки модели. Для vision задайте отдельную `A2OS_VISION_MODEL`.
 
 PDF требует локальный `pdftotext`; изображения — `tesseract` с `rus+eng` или VLM. Эти бинарные зависимости не входят в нулевой npm-пакет и проверяются отдельно.
 

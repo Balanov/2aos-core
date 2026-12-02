@@ -37,7 +37,7 @@ Node.js 24, SQLite через `node:sqlite`, **ноль обязательных
 - **Марктеплейс:** загрузка ZIP, модерация, версии, JSON Schema, декларативный runtime, Ed25519-подпись, установка по одобренной цене.
 - **Экономика:** пакеты, trial, subscriptions, monthly/per-unit usage, invoices, разработчики, партнёрские комиссии, payout ledger. Нет скрытого списания денег: факт оплаты требует внешнего receipt.
 - **Приватный рынок:** opt-in, default deny, запрет сырого текста/ID, независимая группа от пяти tenant, округление и экспортный аудит.
-- **Интеграции:** generic signed webhook, SMTP, Telegram, WhatsApp Cloud API, local Ollama/OpenAI-compatible model, RAG с цитатами.
+- **Интеграции:** generic signed webhook, SMTP, Telegram, WhatsApp Cloud API, локальная модель на рантайме 2AOS, RAG с цитатами.
 - **API:** REST/JSON, bearer keys, RBAC, tenant isolation, OpenAPI, зашифрованные настройки интеграций и hash-chain аудит.
 
 ## Быстрый старт
@@ -75,14 +75,13 @@ npm run test:coverage
 
 ## Подключение локальной модели
 
-Детерминированные агенты работают без модели. Для перевода, генерации текста, VLM и синтеза RAG включите локальный Ollama или OpenAI-compatible endpoint:
+Детерминированные агенты работают без модели. Для перевода, генерации текста, VLM и синтеза RAG включите локальный рантайм 2AOS (установщик ставит и настраивает его сам):
 
 ```dotenv
 A2OS_MODEL_ENABLED=true
-A2OS_MODEL_KIND=ollama
 A2OS_MODEL_URL=http://127.0.0.1:11434
-A2OS_MODEL_NAME=qwen3:4b
-A2OS_VISION_MODEL=ваша-локальная-vision-модель
+A2OS_MODEL_NAME=имя-текстовой-модели
+A2OS_VISION_MODEL=имя-зрительной-модели
 A2OS_ALLOWED_ENDPOINTS=http://127.0.0.1:11434
 ```
 

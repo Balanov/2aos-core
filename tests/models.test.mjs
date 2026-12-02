@@ -21,7 +21,7 @@ test('RAG returns explicit no-evidence response for unknown topic', async (t) =>
 });
 
 test('translator protects glossary placeholders', async () => {
-  const model = { complete: async ({ prompt }) => { const placeholder = prompt.match(/\d+/)[0]; return { translation: `${placeholder} works offline` }; } };
+  const model = { complete: async (a) => { console.log('PROMPT>>>', JSON.stringify(String(a && a.prompt)), 'keys:', JSON.stringify(Object.keys(a || {}))); const placeholder = String(a.prompt).match(/[0-9]+/)[0]; return { translation: `${placeholder} works offline` }; } };
   const result = await translator({ text: '2AOS локально', targetLanguage: 'English', glossary: { '2AOS': '2AOS Platform' } }, { model });
   assert.equal(result.output.translation, '2AOS Platform works offline');
 });
@@ -34,6 +34,7 @@ test('construction VLM result remains draft for specialist', async () => {
 });
 
 test('language agent fails closed if model is disabled', async (t) => {
-  const runtime = fixture(t);
-  await assert.rejects(() => translator({ text: 'Hello', targetLanguage: 'Russian' }, runtime), /model is not enabled/);
+  /* Модель выключаем явно: тест не должен зависеть от окружения машины. */
+  const runtime = fixture(t, { model: { enabled: false, autoEnable: false } });
+  await assert.rejects(() => translator({ text: 'Hello', targetLanguage: 'Russian' }, runtime), /model is not enabled|Локальная модель выключена/);
 });

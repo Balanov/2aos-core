@@ -12,7 +12,12 @@ release/
 .tools/
 .tmp/
 .2aos-ocr-*/
+.2aos-testbed/
+leads.md
+knowledge/
+youtube-config.json
 references/
 website-source/
 .DS_Store
 Thumbs.db
+2aos-client.json

@@ -136,6 +136,27 @@ test('pool creates sequential shared conversation and is idempotent by event', a
   assert.equal(runtime.store.all('SELECT * FROM messages WHERE conversation_id=?', message.conversationId).length, 3);
 });
 
+
+test('free agent (0 ₽) is active forever, paid agent keeps its trial', async (t) => {
+  const runtime = fixture(t);
+  const freeQuote = runtime.billing.quote({ tenantId: 'tenant_default', agentSlug: 'director', trialDays: 7, actor: 'user_admin' });
+  const freeApproved = await runtime.orchestrator.approve({ tenantId: 'tenant_default', approvalId: freeQuote.approvalId, expectedDigest: freeQuote.digest, actor: 'user_admin' });
+  assert.equal(freeApproved.result.status, 'active');
+  assert.equal(freeApproved.result.trialEndsAt, null);
+  assert.equal(freeApproved.result.price.monthlyMinor, 0);
+  const paidQuote = runtime.billing.quote({ tenantId: 'tenant_default', agentSlug: 'invoice-ocr', trialDays: 7, actor: 'user_admin' });
+  const paidApproved = await runtime.orchestrator.approve({ tenantId: 'tenant_default', approvalId: paidQuote.approvalId, expectedDigest: paidQuote.digest, actor: 'user_admin' });
+  assert.equal(paidApproved.result.status, 'trial');
+  assert.ok(paidApproved.result.trialEndsAt);
+  /* Бесплатный агент работает и без ответа CRM: локально он активен. */
+  assert.equal(runtime.billing.entitlement('tenant_default', 'director').status, 'active');
+  const job = runtime.orchestrator.enqueue({ tenantId: 'tenant_default', agentSlug: 'director', type: 'run', payload: { observations: [{ processCode: 'client_request', description: 'счета выставляем вручную', evidence: { source: 'client-chat', observedAt: '2026-11-29' } }] }, idempotencyKey: 'free-director-1', actor: 'user_admin' });
+  await runtime.orchestrator.drain();
+  const stored = runtime.store.get('SELECT * FROM jobs WHERE id=?', job.id);
+  assert.equal(stored.status, 'succeeded');
+  assert.ok(JSON.parse(stored.result_json).recommendations.length > 0);
+});
+
 test('AES-GCM integration configuration round trip and audit tamper detection', (t) => {
   const runtime = fixture(t);
   const encrypted = encryptJson({ token: 'secret' }, runtime.store.config.masterKey);

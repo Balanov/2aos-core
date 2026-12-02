@@ -48,8 +48,11 @@ export function createConfig(overrides = {}) {
       baseUrl: overrides.model?.baseUrl || process.env.A2OS_MODEL_URL || 'http://127.0.0.1:11434',
       name: overrides.model?.name || process.env.A2OS_MODEL_NAME || 'qwen3:4b',
       visionName: overrides.model?.visionName || process.env.A2OS_VISION_MODEL || '',
-      timeoutMs: Number(overrides.model?.timeoutMs ?? 120_000),
-      enabled: overrides.model?.enabled ?? bool(process.env.A2OS_MODEL_ENABLED, false)
+      /* Локальная модель на холодную загрузку отвечает долго — ждём щедро. */
+      timeoutMs: Number(overrides.model?.timeoutMs ?? 300_000),
+      enabled: overrides.model?.enabled ?? bool(process.env.A2OS_MODEL_ENABLED, false),
+      // если переменной нет — рантайм сам включает найденную локальную модель
+      autoEnable: overrides.model?.autoEnable ?? (process.env.A2OS_MODEL_ENABLED === undefined)
     },
     registryPublicKey: overrides.registryPublicKey || process.env.A2OS_REGISTRY_PUBLIC_KEY || '',
     adminKey: overrides.adminKey || process.env.A2OS_ADMIN_KEY || '',
@@ -59,6 +62,21 @@ export function createConfig(overrides = {}) {
     hostRoots: configuredHostRoots.length ? configuredHostRoots : hostAllowedRoots,
     hostScanIntervalMs: Number(overrides.hostScanIntervalMs ?? process.env.A2OS_HOST_SCAN_INTERVAL_MS ?? 5000),
     publicBaseUrl: overrides.publicBaseUrl || process.env.A2OS_PUBLIC_BASE_URL || '',
-    logLevel: overrides.logLevel || process.env.A2OS_LOG_LEVEL || 'info'
+    entitlementUrl: overrides.entitlementUrl || process.env.A2OS_ENTITLEMENT_URL || '',
+    entitlementPollMs: Number(overrides.entitlementPollMs ?? process.env.A2OS_ENTITLEMENT_POLL_MS ?? 300000),
+    logLevel: overrides.logLevel || process.env.A2OS_LOG_LEVEL || 'info',
+    /* Журнал работы ядра — обычный файл в корне установки, его можно открыть блокнотом. */
+    logFile: overrides.logFile || process.env.A2OS_LOG_FILE || resolve(process.cwd(), 'logs', 'agent.log'),
+    /* YouTube-агент: папка базы знаний и файл лидов лежат в корне установки,
+       чтобы Заказчик видел их обычными файлами, без 2AOS. */
+    youtube: {
+      enabled: overrides.youtube?.enabled ?? bool(process.env.A2OS_YOUTUBE_ENABLED, true),
+      knowledgeDir: overrides.youtube?.knowledgeDir || process.env.A2OS_YOUTUBE_KNOWLEDGE_DIR || resolve(process.cwd(), 'knowledge'),
+      leadsFile: overrides.youtube?.leadsFile || process.env.A2OS_YOUTUBE_LEADS_FILE || resolve(process.cwd(), 'leads.md'),
+      quotaLimit: Number(overrides.youtube?.quotaLimit ?? process.env.A2OS_YOUTUBE_QUOTA_LIMIT ?? 10000),
+      botEnabled: overrides.youtube?.botEnabled ?? bool(process.env.A2OS_TELEGRAM_BOT_ENABLED, false),
+      botPollSeconds: Number(overrides.youtube?.botPollSeconds ?? process.env.A2OS_TELEGRAM_BOT_POLL_SECONDS ?? 5),
+      botAllowedIds: list(overrides.youtube?.botAllowedIds || process.env.A2OS_TELEGRAM_ALLOWED_IDS),
+    }
   };
 }

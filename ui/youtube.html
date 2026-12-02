@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Агент YouTube</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#101828;--muted:#667085;--line:#e5e9f2;--blue:#2563eb;--green:#12a150;--amber:#d97706;--red:#dc2626;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:840px;margin:0 auto;padding:28px 18px 70px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:30px 0 10px}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.state{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--green)}.dot.warn{background:var(--amber)}.dot.bad{background:var(--red)}
+.big{font-size:20px;font-weight:700}
+.pill{display:inline-block;padding:5px 12px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:14px;font-weight:600}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;text-align:left;transition:.15s}
+button:hover{border-color:var(--blue);background:#f5f8ff}
+button.on{border-color:var(--blue);background:#eaf1ff;font-weight:700}
+button .t{display:block;font-weight:700}
+button .d{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;text-align:center}
+.primary:hover{background:#1d4fd8;color:#fff}
+.primary .d{color:rgba(255,255,255,.9)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat span{color:var(--muted);font-size:13px}
+ol{margin:0;padding-left:22px}li{margin:6px 0}
+code{background:#eef1f6;border-radius:6px;padding:1px 6px;font-size:14px}
+a{color:var(--blue)}
+.note{color:var(--muted);font-size:14px}
+.bar{height:8px;background:#eef1f6;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--blue)}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fbfcfe}
+textarea{min-height:120px;resize:vertical;font-family:Consolas,Menlo,monospace;font-size:14px}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 0}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:14px}
+.msg.ok{background:#e7f8ee;color:#0d6b37}
+.msg.bad{background:#fdeaea;color:#a4161a}
+.kbfile{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.kbfile:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.kbhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.kbname{font-weight:700}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Агент YouTube</h1>
+  <p class="sub">Отвечает на комментарии под вашими роликами и присылает заявки.</p>
+
+  <div class="card">
+    <div class="state">
+      <span class="dot" id="dot"></span>
+      <span class="big" id="state">Проверяем…</span>
+      <span class="pill" id="mode">режим: —</span>
+    </div>
+    <p class="note" id="stateNote" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card hidden" id="connectCard">
+    <h2 style="margin-top:0">Подключение канала</h2>
+    <p class="note" style="margin:0 0 6px">Один раз вставьте данные из Google Cloud и Telegram — и агент подключится. Как их получить — в файле <code>docs\YOUTUBE-AGENT.md</code> рядом с программой.</p>
+    <label>Client ID</label>
+    <input id="cId" placeholder="…apps.googleusercontent.com" />
+    <label>Client Secret</label>
+    <input id="cSecret" />
+    <label>ID канала</label>
+    <input id="cChannel" placeholder="UC…" />
+    <label>Название канала</label>
+    <input id="cName" />
+    <label>Токен Telegram-бота</label>
+    <input id="cTg" placeholder="123456:ABC…" />
+    <label>Ваш Telegram ID</label>
+    <input id="cTgId" placeholder="123456789" />
+    <p class="hint">После нажатия откроется страница Google — нажмите там «Разрешить». Больше ничего настраивать не нужно.</p>
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="connect" style="flex:1"><span class="t">Подключить канал</span></button>
+    </div>
+    <div class="msg hidden" id="connectMsg"></div>
+  </div>
+
+  <h2>Режим работы</h2>
+  <div class="card">
+    <div class="modes" id="modes"></div>
+    <p class="note" style="margin:12px 0 0">Начните с «Наблюдение»: агент всё изучит, но ничего не опубликует. Потом переключите на «Черновик» — ответы будут приходить в Telegram на проверку.</p>
+  </div>
+
+  <h2>Сегодня</h2>
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><b id="sSeen">—</b><span>комментариев просмотрено</span></div>
+      <div class="stat"><b id="sReplies">—</b><span>ответов опубликовано</span></div>
+      <div class="stat"><b id="sLeads">—</b><span>заявок (лидов)</span></div>
+      <div class="stat"><b id="sQuota">—</b><span>квота YouTube</span></div>
+    </div>
+    <div class="bar"><i id="qbar" style="width:0%"></i></div>
+  </div>
+
+  <h2>Управление</h2>
+  <div class="card">
+    <div class="row">
+      <button class="primary" id="poll" style="flex:1;min-width:220px"><span class="t">Проверить комментарии сейчас</span><span class="d">Опросить YouTube прямо сейчас, не дожидаясь расписания</span></button>
+      <button id="refresh" style="flex:0 0 auto"><span class="t">Обновить</span></button>
+    </div>
+  </div>
+
+  <h2>База знаний</h2>
+  <div class="card">
+    <p class="note" style="margin:0 0 10px">Здесь пишется, чем вы занимаетесь, сколько стоят услуги и как отвечать на частые вопросы. Агент отвечает только по этому тексту — и всегда ссылается на источник.</p>
+    <div id="kb"></div>
+    <div class="msg hidden" id="kbMsg"></div>
+  </div>
+
+  <h2>Что делать дальше</h2>
+  <div class="card">
+    <ol id="todo"></ol>
+  </div>
+
+  <h2>Где что лежит</h2>
+  <div class="card note">
+    Заявки: <code>leads.md</code> в папке установки<br />
+    Журнал работы: <code>logs\agent.log</code><br />
+    Управление в Telegram-боте: команды <code>/mode</code>, <code>/report</code>, <code>/quota</code>, <code>/status</code>
+  </div>
+</div>
+
+<script>
+const KEY = "__API_KEY__";
+const MODES = [
+  { id: 'observation', t: 'Наблюдение', d: 'Только читать, ничего не публиковать' },
+  { id: 'draft', t: 'Черновик', d: 'Готовить ответ и ждать вашего решения' },
+  { id: 'auto', t: 'Автоответ', d: 'Публиковать самому по правилам' },
+  { id: 'pause', t: 'Пауза', d: 'Ничего не публиковать' },
+];
+async function api(path, method, body) {
+  const response = await fetch(path, {
+    method: method || 'GET',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  try { return JSON.parse(text); } catch { return { error: text }; }
+}
+function show(node, text, good) {
+  node.className = 'msg ' + (good ? 'ok' : 'bad');
+  node.textContent = text;
+  node.classList.remove('hidden');
+}
+function renderModes(current) {
+  const box = document.getElementById('modes');
+  box.innerHTML = '';
+  for (const mode of MODES) {
+    const button = document.createElement('button');
+    if (mode.id === current) button.className = 'on';
+    button.innerHTML = '<span class="t">' + mode.t + '</span><span class="d">' + mode.d + '</span>';
+    button.onclick = async () => {
+      if (mode.id === 'auto' && !confirm('В режиме «Автоответ» агент публикует ответы сам, без проверки. Включить?')) return;
+      await api('/v1/youtube/mode', 'POST', { mode: mode.id });
+      refresh();
+    };
+    box.appendChild(button);
+  }
+}
+async function loadKnowledge() {
+  const data = await api('/v1/youtube/knowledge');
+  const box = document.getElementById('kb');
+  if (!data || !data.files) { box.innerHTML = '<p class="note">Не удалось прочитать базу знаний.</p>'; return; }
+  box.innerHTML = '';
+  for (const file of data.files) {
+    const wrap = document.createElement('div');
+    wrap.className = 'kbfile';
+    const head = document.createElement('div');
+    head.className = 'kbhead';
+    head.innerHTML = '<span class="kbname">' + file.name + '</span>';
+    const save = document.createElement('button');
+    save.innerHTML = '<span class="t">Сохранить</span>';
+    const area = document.createElement('textarea');
+    area.value = file.content;
+    head.appendChild(save);
+    wrap.appendChild(head);
+    wrap.appendChild(area);
+    box.appendChild(wrap);
+    save.onclick = async () => {
+      const result = await api('/v1/youtube/knowledge', 'POST', { name: file.name, content: area.value });
+      show(document.getElementById('kbMsg'), result && result.ok ? file.name + ' сохранён' : 'Не удалось сохранить', Boolean(result && result.ok));
+    };
+  }
+}
+async function refresh() {
+  const status = await api('/v1/youtube/status');
+  const report = await api('/v1/youtube/report');
+  if (!status || status.error) { document.getElementById('state').textContent = 'Ядро недоступно'; return; }
+  document.getElementById('dot').className = 'dot ' + (status.connected ? 'ok' : 'warn');
+  document.getElementById('state').textContent = status.connected ? 'Работает' : 'Канал не подключён';
+  document.getElementById('mode').textContent = 'режим: ' + (status.modeLabel || status.mode);
+  document.getElementById('connectCard').classList.toggle('hidden', Boolean(status.connected));
+  const notes = [];
+  if (status.downgradeReason) notes.push('Агент сам перешёл в «Черновик»: ' + status.downgradeReason);
+  document.getElementById('stateNote').textContent = notes.join(' · ');
+  renderModes(status.mode);
+  if (report && !report.error) {
+    document.getElementById('sSeen').textContent = report.commentsSeen;
+    document.getElementById('sReplies').textContent = report.repliesPublished;
+    document.getElementById('sLeads').textContent = report.leads;
+    document.getElementById('sQuota').textContent = report.quota.used + ' / ' + report.quota.limit;
+    document.getElementById('qbar').style.width = Math.min(100, Math.round(report.quota.percent * 100)) + '%';
+  }
+  const todo = [];
+  if (!status.connected) todo.push('Подключить канал: вставьте данные из Google Cloud в блок выше.');
+  todo.push('Заполнить базу знаний ниже: чем занимаетесь, цены, частые вопросы.');
+  if (status.mode === 'observation') todo.push('Посмотреть, как агент классифицирует комментарии, и переключить режим на «Черновик».');
+  if (status.mode === 'draft') todo.push('Проверять черновики в Telegram и нажимать «Опубликовать».');
+  todo.push('Следить за заявками в Telegram и за отчётом.');
+  const box = document.getElementById('todo');
+  box.innerHTML = '';
+  for (const item of todo) { const li = document.createElement('li'); li.textContent = item; box.appendChild(li); }
+}
+async function waitForConnection(attempts = 80) {
+  for (let i = 0; i < attempts; i++) {
+    await new Promise((done) => setTimeout(done, 3000));
+    const status = await api('/v1/youtube/status');
+    if (status && status.connected) {
+      show(document.getElementById('connectMsg'), 'Канал подключён, доступ есть. Дальше — заполните базу знаний.', true);
+      await refresh();
+      return true;
+    }
+  }
+  show(document.getElementById('connectMsg'), 'Подтверждение в Google не получено. Проверьте, что на странице согласия нажато «Разрешить».', false);
+  return false;
+}
+
+document.getElementById('connect').onclick = async function () {
+  const body = {
+    clientId: document.getElementById('cId').value.trim(),
+    clientSecret: document.getElementById('cSecret').value.trim(),
+    channelId: document.getElementById('cChannel').value.trim(),
+    channelName: document.getElementById('cName').value.trim(),
+    telegramToken: document.getElementById('cTg').value.trim(),
+    telegramChatId: document.getElementById('cTgId').value.trim(),
+  };
+  if (!body.clientId || !body.clientSecret) {
+    show(document.getElementById('connectMsg'), 'Вставьте Client ID и Client Secret из Google Cloud.', false);
+    return;
+  }
+  this.querySelector('.t').textContent = 'Открываю Google…';
+  const start = await api('/v1/youtube/oauth/start', 'POST', body);
+  this.querySelector('.t').textContent = 'Подключить канал';
+  if (!start || !start.url) {
+    show(document.getElementById('connectMsg'), 'Не получилось начать подключение: ' + ((start && start.error && start.error.message) || 'ошибка ядра'), false);
+    return;
+  }
+  window.open(start.url, '_blank');
+  show(document.getElementById('connectMsg'), 'Открылась страница Google. Нажмите «Разрешить» — я подключу канал сам.', true);
+  waitForConnection();
+};
+document.getElementById('poll').onclick = async function () {
+  this.querySelector('.t').textContent = 'Проверяю…';
+  await api('/v1/youtube/poll', 'POST', { payload: { force: true } });
+  setTimeout(refresh, 4000);
+};
+document.getElementById('refresh').onclick = refresh;
+const oauthResult = new URLSearchParams(location.search).get('oauth');
+if (oauthResult === 'ok') show(document.getElementById('connectMsg'), 'Канал подключён. Теперь заполните базу знаний ниже.', true);
+if (oauthResult === 'error') show(document.getElementById('connectMsg'), 'Google не выдал доступ. Проверьте Client ID/Secret и попробуйте ещё раз.', false);
+if (oauthResult === 'denied') show(document.getElementById('connectMsg'), 'Вы отказали в доступе — это нормально, доступ можно выдать позже.', false);
+loadKnowledge();
+refresh();
+setInterval(refresh, 20000);
+</script>
+</body>
+</html>
