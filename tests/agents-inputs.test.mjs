@@ -5,12 +5,12 @@ import { chatVoice, reputation } from '../src/agents/commerce.mjs';
 import { accounting, invoiceOcr } from '../src/agents/documents.mjs';
 import { forecasting } from '../src/agents/analytics.mjs';
 
-test('input catalog describes 27 agents and 109 fields', () => {
+test('input catalog describes 28 agents and 118 fields', () => {
   const slugs = Object.keys(INPUT_SPECS);
-  assert.equal(slugs.length, 27);
+  assert.equal(slugs.length, 28);
   const fields = slugs.flatMap((slug) => INPUT_SPECS[slug].fields);
-  assert.equal(fields.length, 109);
-  assert.equal(fields.filter((field) => field.required === true).length, 23);
+  assert.equal(fields.length, 118);
+  assert.equal(fields.filter((field) => field.required === true).length, 24);
   for (const slug of slugs) {
     assert.equal(typeof INPUT_SPECS[slug].label, 'string');
     assert.ok(INPUT_SPECS[slug].fields.length > 0, slug);

@@ -737,6 +737,80 @@
           "hint": "Только сводка заявок за день"
         }
       ]
+    },
+    "alarm-clock": {
+      "label": "Будильник на своём ПК",
+      "fields": [
+        {
+          "name": "action",
+          "type": "select",
+          "options": [
+            "set",
+            "list",
+            "cancel",
+            "snooze",
+            "dismiss",
+            "due"
+          ],
+          "fallback": false,
+          "hint": "Что сделать с будильником"
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "required": true,
+          "fallback": false,
+          "hint": "Фраза клиента: «буди в 7 утра», «через 10 минут»"
+        },
+        {
+          "name": "hour",
+          "type": "text",
+          "fallback": false,
+          "hint": "Час 0-23, если время задано точно"
+        },
+        {
+          "name": "minute",
+          "type": "text",
+          "fallback": false,
+          "hint": "Минуты 0-59"
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "fallback": false,
+          "hint": "Название будильника"
+        },
+        {
+          "name": "repeat",
+          "type": "select",
+          "options": [
+            "once",
+            "daily",
+            "weekdays",
+            "weekends",
+            "weekly"
+          ],
+          "fallback": false,
+          "hint": "Повтор звонка"
+        },
+        {
+          "name": "days",
+          "type": "array",
+          "hint": "Дни недели 1-7, где 1 — понедельник"
+        },
+        {
+          "name": "alarmId",
+          "type": "text",
+          "fallback": false,
+          "hint": "ID будильника"
+        },
+        {
+          "name": "minutes",
+          "type": "text",
+          "fallback": false,
+          "hint": "Отложить на сколько минут"
+        }
+      ]
     }
   }
 }

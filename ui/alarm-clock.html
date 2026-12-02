@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Будильник — 2AOS</title>
+<style>
+  :root {
+    --bg: #10151f;
+    --panel: #182030;
+    --line: #26324a;
+    --text: #e8eefc;
+    --muted: #8fa0c0;
+    --accent: #ffb648;
+    --accent-soft: rgba(255, 182, 72, 0.14);
+    --ring: #ff5f56;
+    --ok: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 16px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  .clock { font-size: 44px; font-weight: 600; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+  .date { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); }
+  .dot.off { background: var(--ring); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 22px; padding: 22px 28px 40px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 14px; font-size: 15px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
+  input[type=text], input[type=time], select, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line);
+    background: #0d1320; color: var(--text); font: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 62px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 9px; border: 1px solid var(--line);
+    background: #222c42; color: var(--text); padding: 10px 14px;
+  }
+  button:hover { background: #2a3550; }
+  button.primary { background: var(--accent); color: #17130a; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #ffc670; }
+  button.ghost { background: transparent; color: var(--muted); }
+  button.danger { color: #ffb0ab; }
+  .days { display: flex; gap: 6px; margin-top: 6px; }
+  .days label { margin: 0; }
+  .day {
+    width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line);
+    display: grid; place-items: center; cursor: pointer; color: var(--muted); font-size: 13px; user-select: none;
+  }
+  .day input { position: absolute; opacity: 0; pointer-events: none; }
+  .day.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .alarms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .alarm {
+    display: flex; align-items: center; gap: 14px; padding: 13px 15px;
+    border: 1px solid var(--line); border-radius: 11px; background: #141c2b;
+  }
+  .alarm .time { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 78px; }
+  .alarm .info { flex: 1; min-width: 0; }
+  .alarm .label { font-weight: 600; }
+  .alarm .repeat { color: var(--muted); font-size: 13px; }
+  .alarm .acts { display: flex; gap: 6px; }
+  .alarm .acts button { padding: 7px 11px; font-size: 13px; }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: #222c42; border: 1px solid var(--line); padding: 11px 18px; border-radius: 10px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+  .ringing {
+    position: fixed; inset: 0; display: none; place-items: center; text-align: center;
+    background: rgba(16, 21, 31, .97); z-index: 50;
+  }
+  .ringing.show { display: grid; }
+  .ringing h1 { font-size: 46px; margin: 0 0 6px; color: var(--ring); }
+  .ringing .when { color: var(--muted); font-size: 20px; margin-bottom: 28px; }
+  .ringing .acts { display: flex; gap: 12px; justify-content: center; }
+  .ringing .acts button { font-size: 17px; padding: 14px 26px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ringing.show { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(255,95,86,.35); } 50% { box-shadow: inset 0 0 0 14px rgba(255,95,86,.12); } }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="brand"><span class="dot" id="state"></span><span id="stateText">подключение…</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Мои будильники</h2>
+    <ul class="alarms" id="alarms"></ul>
+    <p class="empty" id="empty">Пока ни одного будильника. Добавьте первый — справа.</p>
+  </section>
+
+  <section class="card">
+    <h2>Новый будильник</h2>
+    <label for="phrase">Своими словами</label>
+    <textarea id="phrase" placeholder="например: буди в 7 утра по будням на работу"></textarea>
+    <p class="hint">Агент сам поймёт время и повтор. Можно и точно — ниже.</p>
+
+    <label for="time">Точное время</label>
+    <div class="row">
+      <input type="time" id="time" value="07:00" />
+      <input type="text" id="label" placeholder="Название" />
+    </div>
+
+    <label for="repeat">Повтор</label>
+    <select id="repeat">
+      <option value="once">один раз</option>
+      <option value="daily">каждый день</option>
+      <option value="weekdays">по будням</option>
+      <option value="weekends">по выходным</option>
+      <option value="weekly">в выбранные дни</option>
+    </select>
+
+    <div id="dayRow" style="display:none">
+      <label>Дни недели</label>
+      <div class="days" id="days">
+        <label class="day"><input type="checkbox" value="1" checked />Пн</label>
+        <label class="day"><input type="checkbox" value="2" checked />Вт</label>
+        <label class="day"><input type="checkbox" value="3" checked />Ср</label>
+        <label class="day"><input type="checkbox" value="4" checked />Чт</label>
+        <label class="day"><input type="checkbox" value="5" checked />Пт</label>
+        <label class="day"><input type="checkbox" value="6" />Сб</label>
+        <label class="day"><input type="checkbox" value="7" />Вс</label>
+      </div>
+    </div>
+
+    <div style="margin-top:18px; display:flex; gap:10px;">
+      <button class="primary" id="add" style="flex:2">Поставить</button>
+      <button class="ghost" id="sound">Включить звук</button>
+    </div>
+    <p class="hint" id="soundHint">Браузер не пускает звук без вашего нажатия. Нажмите «Включить звук» один раз.</p>
+  </section>
+</main>
+
+<div class="ringing" id="ringing">
+  <div>
+    <h1>Подъём!</h1>
+    <div class="when" id="ringWhen"></div>
+    <div class="acts">
+      <button class="primary" id="stop">Отключить</button>
+      <button id="snooze">Отложить 10 минут</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = '__API_KEY__';
+  var $ = function (id) { return document.getElementById(id); };
+  var ringingId = null;
+  var audioCtx = null;
+  var beepTimer = null;
+
+  /* --- сеть --- */
+  function api(path, method, body) {
+    return fetch(path, {
+      method: method || 'GET',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    }).then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    });
+  }
+
+  var toastTimer = null;
+  function toast(text) {
+    var node = $('toast');
+    node.textContent = text;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.classList.remove('show'); }, 3200);
+  }
+
+  function setState(online, text) {
+    $('state').className = 'dot ' + (online ? 'on' : 'off');
+    $('stateText').textContent = text;
+  }
+
+  /* --- часы --- */
+  function tick() {
+    var now = new Date();
+    $('clock').textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    $('date').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  /* --- звук: свой, без файлов, работает офлайн --- */
+  function unlockSound() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    $('soundHint').textContent = audioCtx ? 'Звук включён.' : 'Звук недоступен в этом браузере.';
+  }
+  $('sound').addEventListener('click', unlockSound);
+
+  function beep() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.65);
+  }
+
+  function startRinging(alarm) {
+    ringingId = alarm.id;
+    $('ringWhen').textContent = alarm.label + ' — ' + alarm.timeLocal;
+    $('ringing').classList.add('show');
+    clearInterval(beepTimer);
+    beepTimer = setInterval(beep, 1200);
+    beep();
+  }
+
+  function stopRinging() {
+    ringingId = null;
+    $('ringing').classList.remove('show');
+    clearInterval(beepTimer);
+    beepTimer = null;
+  }
+
+  $('stop').addEventListener('click', function () {
+    if (!ringingId) return;
+    var id = ringingId;
+    stopRinging();
+    api('/v1/alarms/' + id + '/dismiss', 'POST', {}).then(refresh).catch(function (e) { toast('Не получилось: ' + e.message); });
+  });
+
+  $('snooze').addEventListener('click', function () {
+    if (!ringingId) return;
+    var id = ringingId;
+    stopRinging();
+    api('/v1/alarms/' + id + '/snooze', 'POST', { minutes: 10 }).then(function (r) {
+      toast(r.message || 'Отложено на 10 минут');
+      refresh();
+    }).catch(function (e) { toast('Не получилось: ' + e.message); });
+  });
+
+  /* --- список --- */
+  var REPEATS = {
+    once: 'один раз', daily: 'каждый день', weekdays: 'по будням',
+    weekends: 'по выходным', weekly: 'в выбранные дни'
+  };
+
+  function render(alarms) {
+    var list = $('alarms');
+    list.innerHTML = '';
+    $('empty').style.display = alarms.length ? 'none' : 'block';
+    alarms.forEach(function (alarm) {
+      var item = document.createElement('li');
+      item.className = 'alarm';
+
+      var time = document.createElement('div');
+      time.className = 'time';
+      time.textContent = alarm.timeLocal;
+
+      var info = document.createElement('div');
+      info.className = 'info';
+      var label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = alarm.label;
+      var repeat = document.createElement('div');
+      repeat.className = 'repeat';
+      repeat.textContent = REPEATS[alarm.repeat] || alarm.repeat;
+      info.appendChild(label);
+      info.appendChild(repeat);
+
+      var acts = document.createElement('div');
+      acts.className = 'acts';
+      var cancel = document.createElement('button');
+      cancel.className = 'danger';
+      cancel.textContent = 'Убрать';
+      cancel.addEventListener('click', function () {
+        api('/v1/alarms/' + alarm.id + '/cancel', 'POST', {}).then(function (r) {
+          toast(r.message || 'Будильник убран');
+          refresh();
+        }).catch(function (e) { toast('Не получилось: ' + e.message); });
+      });
+      acts.appendChild(cancel);
+
+      item.appendChild(time);
+      item.appendChild(info);
+      item.appendChild(acts);
+      list.appendChild(item);
+    });
+  }
+
+  function refresh() {
+    return api('/v1/alarms').then(function (data) {
+      render(data.alarms || []);
+      setState(true, 'ядро на связи');
+    }).catch(function (e) {
+      setState(false, 'ядро недоступно');
+    });
+  }
+
+  /* --- звонок: окно спрашивает ядро, что звонит --- */
+  function pollDue() {
+    api('/v1/alarms/due').then(function (data) {
+      var alarms = data.alarms || [];
+      if (alarms.length && !ringingId) startRinging(alarms[0]);
+      if (!alarms.length && ringingId) stopRinging();
+    }).catch(function () { setState(false, 'ядро недоступно'); });
+  }
+
+  /* --- новый будильник --- */
+  $('repeat').addEventListener('change', function () {
+    $('dayRow').style.display = $('repeat').value === 'weekly' ? 'block' : 'none';
+  });
+
+  $('add').addEventListener('click', function () {
+    var phrase = $('phrase').value.trim();
+    var body = {};
+    if (phrase) {
+      body.message = phrase;
+    } else {
+      var parts = $('time').value.split(':');
+      body.hour = Number(parts[0]);
+      body.minute = Number(parts[1]);
+      body.repeat = $('repeat').value;
+      if ($('repeat').value === 'weekly') {
+        body.days = [].slice.call($('days').querySelectorAll('input:checked')).map(function (input) { return Number(input.value); });
+      }
+    }
+    var label = $('label').value.trim();
+    if (label) body.label = label;
+
+    $('add').disabled = true;
+    api('/v1/alarms', 'POST', body).then(function (data) {
+      if (data.status === 'needs_time') {
+        toast(data.question || 'Не понял время — напишите его словами');
+      } else {
+        toast(data.message || 'Будильник поставлен');
+        $('phrase').value = '';
+        $('label').value = '';
+      }
+      refresh();
+    }).catch(function (e) {
+      toast('Не получилось: ' + e.message);
+    }).then(function () { $('add').disabled = false; });
+  });
+
+  refresh();
+  pollDue();
+  setInterval(refresh, 5000);
+  setInterval(pollDue, 2000);
+})();
+</script>
+</body>
+</html>

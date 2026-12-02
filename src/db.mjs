@@ -53,6 +53,8 @@ CREATE TABLE IF NOT EXISTS site_requests (id TEXT PRIMARY KEY, tenant_id TEXT NO
 CREATE TABLE IF NOT EXISTS site_request_turns (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, session_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS site_requests_created_idx ON site_requests(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS site_request_turns_session_idx ON site_request_turns(tenant_id, session_id, created_at);
+CREATE TABLE IF NOT EXISTS alarms (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL REFERENCES tenants(id), label TEXT NOT NULL DEFAULT 'Будильник', time_local TEXT NOT NULL, repeat_kind TEXT NOT NULL DEFAULT 'once', repeat_days_json TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL DEFAULT 'active', enabled INTEGER NOT NULL DEFAULT 1, next_at TEXT, ringed_at TEXT, snooze_minutes INTEGER NOT NULL DEFAULT 9, sound TEXT NOT NULL DEFAULT 'default', source TEXT NOT NULL DEFAULT 'agent', payload_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS alarms_tenant_idx ON alarms(tenant_id, status, next_at);
 INSERT OR IGNORE INTO meta(key,value) VALUES ('schema_version','1'),('epoch','1');
 `;
 

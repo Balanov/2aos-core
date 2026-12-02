@@ -136,6 +136,17 @@ export function createRuntime(config) {
       if (method === 'OPTIONS') { res.writeHead(204); return res.end(); }
       // Локальный интерфейс установки (Figma-флоу) и манифест клиента
       /* Панель агента YouTube: простая страница без маркетплейса. */
+      /* Панель будильника на ПК клиента: окно, которое звонит в нужный момент. */
+      if ((path === '/alarm-clock' || path === '/alarm') && method === 'GET') {
+        try {
+          const { readFileSync } = await import('node:fs');
+          const html = readFileSync(new URL('../ui/alarm-clock.html', import.meta.url), 'utf8').replace('__API_KEY__', config.adminKey || '');
+          res.setHeader('content-type', 'text/html; charset=utf-8');
+          return res.end(html);
+        } catch {
+          return send(res, 404, { ok: false, message: 'ui_not_found' });
+        }
+      }
       if ((path === '/youtube' || path === '/agent') && method === 'GET') {
         try {
           const { readFileSync } = await import('node:fs');
@@ -389,6 +400,68 @@ export function createRuntime(config) {
       if (path === '/v1/installations/quote' && method === 'POST') { role('operator'); return send(res, 201, billing.quote({ tenantId, agentSlug: body.agentSlug, trialDays: body.trialDays ?? 7, monthlyMinor: body.monthlyMinor, unitPriceMinor: body.unitPriceMinor, actor })); }
       if (path === '/v1/packages/quote' && method === 'POST') { role('operator'); return send(res, 201, billing.packageQuote({ tenantId, packageSlug: body.packageSlug, packages, trialDays: body.trialDays ?? 7, actor })); }
       if (path === '/v1/installations' && method === 'GET') return send(res, 200, { installations: store.all('SELECT * FROM installations WHERE tenant_id=? ORDER BY created_at DESC', tenantId) });
+      /* Будильник на ПК клиента: агент ставит звонок, окно на компьютере забирает список. */
+      const runAlarm = async (input) => {
+        const execution = await runAgent({
+          slug: 'alarm-clock',
+          input,
+          context: { tenantId, actor, model, knowledge, store, dispatcher, jobId: null, director, orchestrator },
+          store,
+        });
+        return execution.output || {};
+      };
+      const alarmBody = (body) => ({
+        action: optionalString(body.action, 'action', 40) || '',
+        message: optionalString(body.message, 'message', 2000) || '',
+        hour: body.hour === undefined || body.hour === null || body.hour === '' ? '' : body.hour,
+        minute: body.minute === undefined || body.minute === null || body.minute === '' ? '' : body.minute,
+        label: optionalString(body.label, 'label', 200) || '',
+        repeat: optionalString(body.repeat, 'repeat', 40) || '',
+        days: Array.isArray(body.days) ? body.days : [],
+        alarmId: optionalString(body.alarmId, 'alarmId', 120) || '',
+        minutes: body.minutes === undefined || body.minutes === null || body.minutes === '' ? '' : body.minutes,
+      });
+      if (path === '/v1/alarms' && method === 'GET') {
+        role('viewer');
+        const output = await runAlarm({ action: 'list' });
+        return send(res, 200, { ok: true, alarms: output.alarms || [], count: output.count || 0, message: output.message || '' });
+      }
+      if (path === '/v1/alarms/due' && method === 'GET') {
+        role('viewer');
+        const output = await runAlarm({ action: 'due' });
+        return send(res, 200, { ok: true, alarms: output.alarms || [], count: output.count || 0 });
+      }
+      if (path === '/v1/alarms' && method === 'POST') {
+        role('operator');
+        const output = await runAlarm(alarmBody(body));
+        return send(res, 200, {
+          ok: true,
+          status: output.status || '',
+          alarm: output.alarm || null,
+          alarms: output.alarms || [],
+          question: output.question || null,
+          message: output.message || '',
+        });
+      }
+      const alarmSnooze = match('/v1/alarms/:id/snooze');
+      if (alarmSnooze && method === 'POST') {
+        role('operator');
+        const output = await runAlarm({ action: 'snooze', alarmId: alarmSnooze.id, minutes: body.minutes });
+        return send(res, 200, { ok: true, status: output.status || '', alarm: output.alarm || null, message: output.message || '' });
+      }
+      const alarmDismiss = match('/v1/alarms/:id/dismiss');
+      if (alarmDismiss && method === 'POST') {
+        role('operator');
+        const output = await runAlarm({ action: 'dismiss', alarmId: alarmDismiss.id });
+        return send(res, 200, { ok: true, status: output.status || '', alarm: output.alarm || null, message: output.message || '' });
+      }
+      const alarmCancel = match('/v1/alarms/:id/cancel');
+      if (alarmCancel && method === 'POST') {
+        role('operator');
+        const output = await runAlarm({ action: 'cancel', alarmId: alarmCancel.id });
+        return send(res, 200, { ok: true, status: output.status || '', alarm: output.alarm || null, message: output.message || '' });
+      }
+
       if (path === '/v1/entitlements' && method === 'GET') {
         role('operator');
         const rows = store.all('SELECT * FROM installations WHERE tenant_id=? ORDER BY created_at DESC', tenantId);
@@ -421,20 +494,23 @@ export function createRuntime(config) {
         role('operator');
         return send(res, 200, { tasks: quality.list({ tenantId, status: body.status || undefined, agentSlug: body.agentSlug || undefined }) });
       }
-      if (match('/v1/improvements/:id/answer') && method === 'POST') {
+      const improvementAnswer = match('/v1/improvements/:id/answer');
+      if (improvementAnswer && method === 'POST') {
         role('operator');
-        return send(res, 200, quality.answer({ tenantId, actor, taskId: match.params.id, answer: body.answer, source: body.source || 'studio' }));
+        return send(res, 200, quality.answer({ tenantId, actor, taskId: improvementAnswer.id, answer: body.answer, source: body.source || 'studio' }));
       }
-      if (match('/v1/improvements/:id/resolve') && method === 'POST') {
+      const improvementResolve = match('/v1/improvements/:id/resolve');
+      if (improvementResolve && method === 'POST') {
         role('operator');
         return send(res, 200, quality.resolve({
-          tenantId, actor, taskId: match.params.id,
+          tenantId, actor, taskId: improvementResolve.id,
           rootCause: body.rootCause, fix: body.fix || {}, verification: body.verification || {},
         }));
       }
-      if (match('/v1/agents/:slug/selfcheck') && method === 'POST') {
+      const selfcheckAgent = match('/v1/agents/:slug/selfcheck');
+      if (selfcheckAgent && method === 'POST') {
         role('operator');
-        return send(res, 200, await quality.selfcheck({ tenantId, actor, agentSlug: match.params.slug }));
+        return send(res, 200, await quality.selfcheck({ tenantId, actor, agentSlug: selfcheckAgent.slug }));
       }
       if (path === '/v1/feed' && method === 'GET') {
       const row = store.get('SELECT value FROM meta WHERE key=?', 'client_feed');

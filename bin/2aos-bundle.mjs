@@ -46,6 +46,17 @@ function collect(directory, skip = new Set(['.git', 'node_modules', '.2aos', 'te
   return entries;
 }
 
+/* Инструкция клиента — по тому агенту, который в комплекте. */
+const CLIENT_READMES = [
+  { slug: 'alarm-clock', file: 'client-kit/README-КЛИЕНТ-ALARM-CLOCK.md' },
+  { slug: 'site-requests', file: 'client-kit/README-КЛИЕНТ-SITE-REQUESTS.md' },
+  { slug: 'youtube-comments', file: 'client-kit/README-КЛИЕНТ-YOUTUBE.md' },
+];
+
+const MODEL_SETUP_PS = 'Write-Host "Готовлю локальную модель 2AOS — это нужно, чтобы агенты работали сразу..." ; node bin/2aos-setup.mjs --install-runtime --pull';
+const NO_MODEL_PS = 'Write-Host "Локальная модель этому комплекту не нужна — пропускаю её загрузку."';
+const MODEL_SETUP_SH = 'echo "Готовлю локальную модель 2AOS — это нужно, чтобы агенты работали сразу..." && node bin/2aos-setup.mjs --install-runtime --pull || echo "Локальная модель не поднялась: часть задач (перевод, зрение) потребует модели."';
+const NO_MODEL_SH = 'echo "Локальная модель этому комплекту не нужна — пропускаю её загрузку."';
 const INSTALL_SH = `#!/usr/bin/env bash
 # Запуск 2AOS у клиента. Один шаг.
 #   ./install.sh [ссылка-на-манифест]
@@ -79,8 +90,7 @@ export A2OS_HOST="\${A2OS_HOST:-127.0.0.1}"
 ENT_URL="$(node -p 'const m=require("./2aos-client.json"); m.entitlementUrl || (m.token ? (m.feedback||"").replace(/\/api\/feedback\.php$/,"/api/client-manifest.php?token="+m.token) : "")')"
 [ -n "$ENT_URL" ] && export A2OS_ENTITLEMENT_URL="$ENT_URL"
 
-echo "Готовлю локальную модель 2AOS — это нужно, чтобы агенты работали сразу..."
-node bin/2aos-setup.mjs --install-runtime --pull || echo "Локальная модель не поднялась: часть задач (перевод, зрение) потребует модели."
+__MODEL_SETUP_SH__
 echo ""
 echo "Запускаю 2AOS на http://$A2OS_HOST:$A2OS_PORT ..."
 node bin/2aos.mjs start &
@@ -118,6 +128,12 @@ if (-not (Test-Path "$PSScriptRoot/2aos-client.json")) {
 }
 $clientManifest = Get-Content (Join-Path $PSScriptRoot '2aos-client.json') -Raw | ConvertFrom-Json
 $env:A2OS_ADMIN_KEY = $clientManifest.apiKey
+# Ключ клиента сохраняем в .env: иначе панель после перезагрузки не увидит ядро.
+$envPath = Join-Path $PSScriptRoot '.env'
+$envLines = @()
+if (Test-Path $envPath) { $envLines = @(Get-Content $envPath) }
+if (-not ($envLines | Where-Object { $_ -match '^A2OS_ADMIN_KEY=' })) { $envLines += 'A2OS_ADMIN_KEY=' + $clientManifest.apiKey }
+[System.IO.File]::WriteAllLines($envPath, $envLines)
 $entUrl = $clientManifest.entitlementUrl
 if (-not $entUrl -and $clientManifest.token -and $clientManifest.feedback) {
     $entUrl = $clientManifest.feedback -replace '/api/feedback\.php$', '/api/client-manifest.php?token=' + $clientManifest.token
@@ -126,8 +142,7 @@ if ($entUrl) { $env:A2OS_ENTITLEMENT_URL = $entUrl }
 $env:A2OS_PORT = if ($env:A2OS_PORT) { $env:A2OS_PORT } else { '8787' }
 $env:A2OS_HOST = if ($env:A2OS_HOST) { $env:A2OS_HOST } else { '127.0.0.1' }
 
-Write-Host "Готовлю локальную модель 2AOS — это нужно, чтобы агенты работали сразу..."
-node bin/2aos-setup.mjs --install-runtime --pull
+__MODEL_SETUP__
 Write-Host ""
 Write-Host "Запускаю 2AOS на http://$env:A2OS_HOST:$env:A2OS_PORT ..."
 $job = Start-Process -FilePath 'node' -ArgumentList 'bin/2aos.mjs','start' -PassThru -NoNewWindow
@@ -303,10 +318,13 @@ function buildBundle(options) {
   };
 
   const entries = collect(ROOT);
+  /* Локальная модель нужна только тем агентам, которые к ней обращаются. */
+  const selftests = readJson('catalog/selftests.json');
+  const needsModel = chosen.some((agent) => (selftests[agent.slug] || []).some((item) => item.requiresModel));
   if (!generic) entries['2aos-client.json'] = Buffer.from(`${canonicalJson(manifest)}\n`, 'utf8');
   entries['bin/2aos-client.mjs'] = Buffer.from(CLIENT_CLI, 'utf8');
-  entries['install.sh'] = Buffer.from(INSTALL_SH, 'utf8');
-  entries['install.ps1'] = Buffer.from(INSTALL_PS1, 'utf8');
+  entries['install.sh'] = Buffer.from(INSTALL_SH.replace('__MODEL_SETUP_SH__', needsModel ? MODEL_SETUP_SH : NO_MODEL_SH), 'utf8');
+  entries['install.ps1'] = Buffer.from(INSTALL_PS1.replace('__MODEL_SETUP__', needsModel ? MODEL_SETUP_PS : NO_MODEL_PS), 'utf8');
   entries['README-КЛИЕНТ.md'] = Buffer.from(renderReadme(manifest.agents), 'utf8');
   if (generic) {
     entries['README-КЛИЕНТ.md'] = Buffer.from(renderReadme([]), 'utf8')
@@ -314,7 +332,10 @@ function buildBundle(options) {
   }
   /* Клиенту нужен его README, а не разработческий. */
   delete entries['README.md'];
-  try { entries['README.md'] = readFileSync(resolve(ROOT, 'client-kit', 'README-КЛИЕНТ-YOUTUBE.md')); } catch { }
+  /* Инструкция клиента — по агенту, который в комплекте. */
+  const clientReadme = CLIENT_READMES.find((item) => agents.includes(item.slug)) || CLIENT_READMES[CLIENT_READMES.length - 1];
+  delete entries['README.md'];
+  try { entries['README.md'] = readFileSync(resolve(ROOT, clientReadme.file)); } catch { }
   delete entries['package-lock.json'];
 
   const output = resolve(options.out || '2aos-client.zip');

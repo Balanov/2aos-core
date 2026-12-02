@@ -14,7 +14,7 @@ for (const root of roots) {
 }
 const agents = JSON.parse(readFileSync('catalog/agents.json', 'utf8'));
 if (new Set(agents.map((a) => a.slug)).size !== agents.length) throw new Error('Duplicate agent slugs');
-if (agents.length !== 29) throw new Error(`Expected 29 agents, got ${agents.length}`);
+if (agents.length !== 30) throw new Error(`Expected 30 agents, got ${agents.length}`);
 const packages = JSON.parse(readFileSync('catalog/packages.json', 'utf8'));
 for (const item of packages) {
   const allocated = item.agents.every((slug) => agents.some((agent) => agent.slug === slug));

@@ -952,5 +952,37 @@
       "checkedAt": "2026-12-02T21:00:00.000Z"
     },
     "source": "ТЗ TULA-SVC-1202-162725 (ООО «Тульский Мёд»), локальная версия 1.0"
+  },
+  {
+    "slug": "alarm-clock",
+    "schemaVersion": "2aos.agent/v1",
+    "name": "Будильник на своём ПК",
+    "cluster": "Отраслевые специализированные решения",
+    "description": [
+      "Ставит будильник на компьютере клиента по обычной фразе: «в 7 утра», «через 10 минут»",
+      "Звонит в нужный момент и повторяет: каждый день, по будням, по выходным, в конкретный день",
+      "Работает на самом компьютере клиента: без телефона, без облака и без подписки"
+    ],
+    "status": "active",
+    "runtime": {
+      "kind": "builtin",
+      "handler": "alarm-clock"
+    },
+    "pricing": {
+      "currency": "RUB",
+      "monthlyMinor": 1990000,
+      "setupMinor": 12990000,
+      "unit": null
+    },
+    "launchDays": 5,
+    "hardware": "CPU: 2 ядра (i3 / Ryzen 3)\nGPU: — ",
+    "advertised": {
+      "verified": true,
+      "codeComplete": true,
+      "promises": 3,
+      "needsConnectors": [],
+      "checkedAt": "2026-12-02T22:30:00.000Z"
+    },
+    "source": "ТЗ БАИ-2026-0009 (ООО «Тульский Мёд»), локальная версия 1.0"
   }
 ]

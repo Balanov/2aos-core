@@ -4,6 +4,7 @@ import * as analytics from './analytics.mjs';
 import * as vision from './vision.mjs';
 import { youtubeComments } from './youtube.mjs';
 import { siteRequests } from './siterequests.mjs';
+import { alarmClock } from './alarm.mjs';
 import { canonicalJson, require } from '../util.mjs';
 import { validateSchema } from '../schema.mjs';
 import { result } from './helpers.mjs';
@@ -38,7 +39,8 @@ export const BUILTINS = {
   'email-marketing': commerce.emailMarketing,
   'presentation': commerce.presentation,
   'youtube-comments': youtubeComments,
-  'site-requests': siteRequests
+  'site-requests': siteRequests,
+  'alarm-clock': alarmClock
 };
 
 function lookup(root, path) {

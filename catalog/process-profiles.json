@@ -122,6 +122,12 @@
         "chat-voice"
       ],
       "metric": "qualified_lead_rate"
+    },
+    "alarm-clock": {
+      "agents": [
+        "alarm-clock"
+      ],
+      "metric": "wake_accuracy_rate"
     }
   },
   "rules": [

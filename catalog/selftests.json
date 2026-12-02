@@ -1046,5 +1046,100 @@
         }
       ]
     }
+  ],
+  "alarm-clock": [
+    {
+      "name": "время из фразы: «буди в 7 утра»",
+      "input": {
+        "message": "буди в 7 утра"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "scheduled"
+        },
+        {
+          "path": "alarm.timeLocal",
+          "operator": "equals",
+          "value": "07:00"
+        },
+        {
+          "path": "alarm.hour",
+          "operator": "equals",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "name": "повтор по будням читается явно",
+      "input": {
+        "message": "каждый будний день в 8 на работу"
+      },
+      "expect": [
+        {
+          "path": "alarm.repeat",
+          "operator": "equals",
+          "value": "weekdays"
+        },
+        {
+          "path": "alarm.timeLocal",
+          "operator": "equals",
+          "value": "08:00"
+        },
+        {
+          "path": "alarm.label",
+          "operator": "equals",
+          "value": "на работу"
+        }
+      ]
+    },
+    {
+      "name": "вечернее время понимается как вечер",
+      "input": {
+        "message": "напомни в 7 вечера"
+      },
+      "expect": [
+        {
+          "path": "alarm.timeLocal",
+          "operator": "equals",
+          "value": "19:00"
+        }
+      ]
+    },
+    {
+      "name": "непонятное время — это вопрос, а не будильник",
+      "input": {
+        "message": "поставь будильник"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "needs_time"
+        },
+        {
+          "path": "question",
+          "operator": "not_empty"
+        }
+      ]
+    },
+    {
+      "name": "относительное время считается от сейчас",
+      "input": {
+        "message": "напомни через 10 минут"
+      },
+      "expect": [
+        {
+          "path": "status",
+          "operator": "equals",
+          "value": "scheduled"
+        },
+        {
+          "path": "alarm.nextAt",
+          "operator": "not_empty"
+        }
+      ]
+    }
   ]
 }

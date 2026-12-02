@@ -89,6 +89,14 @@ export function createConfig(overrides = {}) {
       managerChatId: overrides.siteRequests?.managerChatId || process.env.A2OS_SITE_REQUESTS_MANAGER_CHAT_ID || '',
       integrationName: overrides.siteRequests?.integrationName || process.env.A2OS_SITE_REQUESTS_INTEGRATION_NAME || 'telegram',
       botEnabled: overrides.siteRequests?.botEnabled ?? bool(process.env.A2OS_SITE_REQUESTS_BOT_ENABLED, false),
+    },
+    /* Будильник на своём ПК: агент разбирает фразу и ставит звонок,
+       окно на компьютере клиента забирает список и звонит в нужный момент. */
+    alarmClock: {
+      enabled: overrides.alarmClock?.enabled ?? bool(process.env.A2OS_ALARM_CLOCK_ENABLED, true),
+      snoozeMinutes: Number(overrides.alarmClock?.snoozeMinutes ?? process.env.A2OS_ALARM_CLOCK_SNOOZE_MINUTES ?? 9),
+      ringWindowMinutes: Number(overrides.alarmClock?.ringWindowMinutes ?? process.env.A2OS_ALARM_CLOCK_RING_WINDOW_MINUTES ?? 15),
+      defaultSound: overrides.alarmClock?.defaultSound || process.env.A2OS_ALARM_CLOCK_SOUND || 'default',
     }
   };
 }
