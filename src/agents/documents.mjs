@@ -3,6 +3,11 @@ import { terms } from '../knowledge.mjs';
 import { digest, nowIso, round } from '../util.mjs';
 import { array, modelSchema, number, result, text } from './helpers.mjs';
 
+// Формат российского ИНН: 10 или 12 цифр. У налоговых номеров других стран своей
+// контрольной суммы нет — для них проверка не применяется.
+function russianInn(inn) {
+  return /^\d{10}(?:\d{2})?$/.test(inn);
+}
 export function validInn(inn) {
   if (!/^\d{10}(?:\d{2})?$/.test(inn)) return false;
   const digits = [...inn].map(Number);
@@ -12,7 +17,14 @@ export function validInn(inn) {
 }
 function amount(value) {
   if (value === undefined || value === null) return null;
-  const normalized = String(value).replace(/\s|₽/g, '').replace(',', '.');
+  // Арабские и английские счета пишут суммы как "14,197.52": запятая отделяет разряды,
+  // точка — копейки. Знак десятичной дроби — самый правый из разделителей.
+  const cleaned = String(value).replace(/[\s\u00a0\u066c]|₽/g, '').replace(/\u066b/g, '.');
+  const comma = cleaned.lastIndexOf(',');
+  const dot = cleaned.lastIndexOf('.');
+  const normalized = comma >= 0 && dot >= 0
+    ? (comma > dot ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(/,/g, ''))
+    : cleaned.replace(',', '.');
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : null;
 }
@@ -214,18 +226,92 @@ function resolveLanguage(value) {
 
 /* ---------------------------- 1. invoice-ocr ---------------------------- */
 
+// Счёт на арабском: подписи полей. Подписи записаны без лигатур ламе-алье —
+// в PDF «الإجمالي» извлекается как «اإلجمالي», порядок букв меняется.
+const INVOICE_LABELS = {
+  arabic: {
+    number: [/رقم\s+الفاتورة/, /فاتورة/],
+    date: [/التاريخ/],
+    inn: [/الرقم\s+الضرب[يى]/],
+    total: [/المبلغ\s+[^ \n]*جمالي/, /المجموع/, /جمالي/]
+  },
+  legacy: {
+    number: [/(?:сч[её]т(?:\s+на\s+оплату)?|invoice)/i],
+    date: [/(?:от|дата)/i],
+    inn: [/ИНН/i],
+    total: [/(?:итого|сумма\s+итого|всего)/i]
+  }
+};
+
+// Значение поля рядом с подписью: номер счёта, дата, налоговый номер, сумма.
+const INVOICE_VALUES = {
+  number: /(?=[^\s]*\d)[A-Za-z0-9][A-Za-z0-9._\/-]{0,29}[A-Za-z0-9/_-]/g,
+  date: /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4}/g,
+  inn: /\d{10,15}/g,
+  total: /\d{1,3}(?:[ \u00a0]\d{3})+(?:[.,]\d{2})?|\d[\d.,]{0,15}[.,]\d{2}/g
+};
+
+// Значение рядом с подписью: справа (обычный порядок) или слева (RTL-вёрстка).
+// pdftotext в арабских таблицах отдаёт значение левее подписи, поэтому ищем в обе стороны.
+function nearValue(lines, labels, value) {
+  for (const label of labels) {
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index];
+      const found = line.match(label);
+      if (!found) continue;
+      const labelStart = found.index;
+      const labelEnd = labelStart + found[0].length;
+      let best = null;
+      for (const candidate of line.matchAll(value)) {
+        const start = candidate.index;
+        const end = start + candidate[0].length;
+        if (start < labelEnd && end > labelStart) continue;
+        const gap = start >= labelEnd ? start - labelEnd : labelStart - end;
+        if (!best || gap < best.gap) best = { gap, text: candidate[0] };
+      }
+      if (best) return best.text.trim();
+      // Значение вынесено на следующую строку под подписью.
+      for (let next = index + 1; next < lines.length; next += 1) {
+        const alone = lines[next].trim();
+        if (!alone) continue;
+        const matched = alone.match(new RegExp('^[:\\s]*(' + value.source + ')$'));
+        if (matched) return matched[1].trim();
+        break;
+      }
+    }
+  }
+  return null;
+}
+
 export function parseInvoice(source) {
-  const normalized = source.replace(/\r/g, '').replace(/[\t ]+/g, ' ');
-  const invoiceNumber = field(normalized, [/(?:сч[её]т(?:\s+на\s+оплату)?|invoice)\s*(?:№|#|n)?\s*([A-ZА-Я0-9/_-]+)/i]);
-  const date = field(normalized, [/(?:от|дата)\s*(\d{2}[./-]\d{2}[./-]\d{4})/i, /\b(\d{2}[./-]\d{2}[./-]\d{4})\b/]);
-  const innCandidates = [...normalized.matchAll(/ИНН\s*(?:[:№#]\s*)?(\d{10}(?:\d{2})?)/gi)].map((match) => match[1]);
-  const totalMinor = amount(field(normalized, [/(?:итого\s+к\s+оплате|всего\s+к\s+оплате|итого|сумма\s+итого)\s*:?[ \n]*([\d\s]+[.,]\d{2})/i]));
+  // Управляющие символы bidi (LRE/RLE/PDF) из PDF ломают разбор подписей.
+  const normalized = source.replace(/\r/g, '').replace(/[\t ]+/g, ' ').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+  const lines = normalized.split('\n');
+  const invoiceNumber = nearValue(lines, INVOICE_LABELS.arabic.number, INVOICE_VALUES.number)
+    ?? field(normalized, [/(?:сч[её]т(?:\s+на\s+оплату)?|invoice)\s*(?:№|#|n)?\s*([A-ZА-Я0-9/_-]+)/i])
+    ?? nearValue(lines, INVOICE_LABELS.legacy.number, INVOICE_VALUES.number);
+  const date = nearValue(lines, INVOICE_LABELS.arabic.date, INVOICE_VALUES.date)
+    ?? field(normalized, [/(?:от|дата)\s*(\d{2}[./-]\d{2}[./-]\d{4})/i, /\b(\d{2}[./-]\d{2}[./-]\d{4})\b/])
+    ?? nearValue(lines, INVOICE_LABELS.legacy.date, INVOICE_VALUES.date);
+  const taxFromArabic = nearValue(lines, INVOICE_LABELS.arabic.inn, INVOICE_VALUES.inn);
+  const taxFromLegacy = [...normalized.matchAll(/ИНН\s*(?:[:№#]\s*)?(\d{10}(?:\d{2})?)/gi)].map((match) => match[1]);
+  const taxFromRtl = nearValue(lines, INVOICE_LABELS.legacy.inn, INVOICE_VALUES.inn);
+  const innCandidates = [...new Set([
+    ...[taxFromArabic].filter(Boolean),
+    ...taxFromLegacy,
+    ...(taxFromArabic || taxFromLegacy.length ? [] : [taxFromRtl].filter(Boolean))
+  ])];
+  const totalMinor = amount(
+    nearValue(lines, INVOICE_LABELS.arabic.total, INVOICE_VALUES.total)
+    ?? field(normalized, [/(?:итого\s+к\s+оплате|всего\s+к\s+оплате|итого|сумма\s+итого)\s*:?[ \n]*([\d\s]+[.,]\d{2})/i])
+    ?? nearValue(lines, INVOICE_LABELS.legacy.total, INVOICE_VALUES.total)
+  );
   const netMinor = amount(field(normalized, [/(?:без\s+ндс|сумма\s+без\s+ндс|подытог)\s*:?[ \n]*([\d\s]+[.,]\d{2})/i]));
   const vatMinor = amount(field(normalized, [/(?:^|\n)\s*(?:ндс(?:\s+\d+%)?|в\s+т\.ч\.\s+ндс)\s*:?[ \n]*([\d\s]+[.,]\d{2})/i]));
   const dueDate = field(normalized, [/(?:оплатить\s+до|крайний\s+срок|до\s+оплаты|подлежит\s+оплате\s+до)[^\d]{0,20}(\d{2}[./-]\d{2}[./-]\d{4})/i]);
   const counterpartyName = field(normalized, [/(?:поставщик|исполнитель|заказчик|покупатель|получатель)\s*[:—-]?\s*([^\n]{2,80})/i]);
   const anomalies = [];
-  for (const inn of innCandidates) if (!validInn(inn)) anomalies.push({ code: 'invalid_inn_checksum', value: inn });
+  for (const inn of innCandidates) if (russianInn(inn) && !validInn(inn)) anomalies.push({ code: 'invalid_inn_checksum', value: inn });
   if (netMinor !== null && vatMinor !== null && totalMinor !== null && netMinor + vatMinor !== totalMinor) anomalies.push({ code: 'total_mismatch', expectedMinor: netMinor + vatMinor, actualMinor: totalMinor });
   if (!invoiceNumber) anomalies.push({ code: 'invoice_number_missing' });
   if (totalMinor === null) anomalies.push({ code: 'total_missing' });

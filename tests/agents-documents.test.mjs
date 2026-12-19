@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accounting, invoiceOcr, knowledgeRag, legal, rpa, translator } from '../src/agents/documents.mjs';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { accounting, invoiceOcr, knowledgeRag, legal, parseInvoice, rpa, translator } from '../src/agents/documents.mjs';
 import { constructionBim, visionQuality } from '../src/agents/vision.mjs';
 
 const IMAGE = 'iVBORw0KGgoAAAANSUhEUg' + 'A'.repeat(80);
 const INVOICE = 'Счет № 42 от 04.11.2026\nИНН 7707083893\nБез НДС: 100,00\nНДС: 20,00\nИтого: 120,00';
+
+// Арабский демо-счёт: PDF и его разбор pdftotext -layout (как в src/documents.mjs).
+const ARABIC_INVOICE_TEXT = readFileSync(new URL('./fixtures/invoice-ar.txt', import.meta.url), 'utf8');
+const ARABIC_INVOICE_PDF = readFileSync(new URL('./fixtures/invoice-ar.pdf', import.meta.url));
+function hasPdftotext() {
+  if (process.platform === 'win32') return false;
+  return spawnSync('pdftotext', ['-v'], { encoding: 'utf8' }).status === 0;
+}
 
 // Локальная база знаний: поиск по токенам + журнал загрузок.
 function fakeKnowledge(documents = []) {
@@ -71,6 +81,55 @@ test('invoice-ocr archives the document and finds it by meaning', async () => {
   assert.equal(search.output.mode, 'archive_search');
   assert.ok(search.output.matchCount >= 1);
   assert.ok(search.output.matches[0].excerpt.length > 0);
+});
+
+test('invoice-ocr parses the Arabic demo invoice: total, tax number and date', () => {
+  // Фикстура — результат pdftotext -layout на арабском счёте (tests/fixtures/invoice-ar.pdf):
+  // значение в RTL-таблице стоит левее подписи, управляющие символы bidi сохранены.
+  const parsed = parseInvoice(ARABIC_INVOICE_TEXT);
+  assert.equal(parsed.fields.invoiceNumber, 'INV-2026-0042');
+  assert.equal(parsed.fields.date, '15/12/2026');
+  assert.deepEqual(parsed.fields.innCandidates, ['300012345600003']);
+  assert.equal(parsed.fields.totalMinor, 1419752);
+  assert.ok(parsed.extractionConfidence > 0.25, `уверенность ${parsed.extractionConfidence}`);
+  const codes = parsed.anomalies.map((item) => item.code);
+  assert.ok(!codes.includes('total_missing'), 'итог не распознан');
+  assert.ok(!codes.includes('inn_missing'), 'налоговый номер не распознан');
+  assert.equal(parsed.needsReview, false);
+});
+
+test('invoice-ocr reads an Arabic field written on either side of the label', () => {
+  // Значение справа от подписи (обычный порядок) и слева (обратный порядок слов).
+  const inline = 'رقم الفاتورة: INV-2026-0042\nالتاريخ: 15/12/2026\nالرقم الضربي: 300012345600003\nالمبلغ الإجمالي: 14,197.52';
+  const right = parseInvoice(inline);
+  assert.equal(right.fields.invoiceNumber, 'INV-2026-0042');
+  assert.equal(right.fields.date, '15/12/2026');
+  assert.deepEqual(right.fields.innCandidates, ['300012345600003']);
+  assert.equal(right.fields.totalMinor, 1419752);
+  const left = parseInvoice('14,197.52 المبلغ الإجمالي\n300012345600003 الرقم الضربي');
+  assert.equal(left.fields.totalMinor, 1419752);
+  assert.deepEqual(left.fields.innCandidates, ['300012345600003']);
+});
+
+test('invoice-ocr recognises every Arabic total label', () => {
+  for (const label of ['المجموع', 'المبلغ الإجمالي', 'الإجمالي']) {
+    const parsed = parseInvoice(`${label}: 14,197.52`);
+    assert.equal(parsed.fields.totalMinor, 1419752, `подпись ${label}`);
+    assert.ok(!parsed.anomalies.some((item) => item.code === 'total_missing'), `подпись ${label}`);
+  }
+});
+
+test('invoice-ocr extracts the Arabic invoice PDF with pdftotext', async (t) => {
+  if (!hasPdftotext()) return t.skip('pdftotext не установлен');
+  const result = await invoiceOcr({
+    document: { filename: 'invoice-ar.pdf', base64: ARABIC_INVOICE_PDF.toString('base64') }
+  }, { knowledge: fakeKnowledge(), tenantId: 'tenant_test' });
+  assert.equal(result.output.ocr.method, 'local_pdftotext');
+  assert.equal(result.output.fields.totalMinor, 1419752);
+  assert.equal(result.output.fields.date, '15/12/2026');
+  assert.deepEqual(result.output.fields.innCandidates, ['300012345600003']);
+  assert.equal(result.output.fields.invoiceNumber, 'INV-2026-0042');
+  assert.ok(result.output.extractionConfidence > 0.25);
 });
 
 test('rpa maps fields, keeps dry-run default and reports the transfer registry', () => {
