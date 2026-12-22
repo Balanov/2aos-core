@@ -119,6 +119,21 @@ test('invoice-ocr recognises every Arabic total label', () => {
   }
 });
 
+test('invoice-ocr recognises Arabic labels corrupted by pdftotext', () => {
+  // pdftotext на арабских PDF портит буквы (خ→ك, ع→غ),
+  // поэтому подписи приходят искажёнными — обе формы должны распознаваться.
+  const mangledTotal = 'المجموغ';
+  const mangledDate = 'التاريك';
+  const total = parseInvoice(mangledTotal + ': 14,197.52');
+  assert.equal(total.fields.totalMinor, 1419752, 'итог с искажённой подписью');
+  assert.ok(!total.anomalies.some((item) => item.code === 'total_missing'), 'итог с искажённой подписью');
+  const date = parseInvoice(mangledDate + ': 15/12/2026');
+  assert.equal(date.fields.date, '15/12/2026', 'дата с искажённой подписью');
+  const left = parseInvoice('14,197.52 ' + mangledTotal + '\n15/12/2026 ' + mangledDate);
+  assert.equal(left.fields.totalMinor, 1419752, 'итог, значение слева от подписи');
+  assert.equal(left.fields.date, '15/12/2026', 'дата, значение слева от подписи');
+});
+
 test('invoice-ocr extracts the Arabic invoice PDF with pdftotext', async (t) => {
   if (!hasPdftotext()) return t.skip('pdftotext не установлен');
   const result = await invoiceOcr({
